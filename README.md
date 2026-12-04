@@ -1,4 +1,4 @@
-# Qwen3.5 Weight-Space Programming Scaling Study
+# Qwen3.5 Weight-Space Programming Scaling
 
 **Scale-Dependent Alignment-Tax Recovery via Module-Asymmetric Task-Vector Scaling**
 
@@ -99,10 +99,10 @@ The sensitivity and Base-control examples compare against the **archived** v2 re
 
 ## AI assistance and responsibility
 
-Gemini 4 Neon, using high reasoning, was used to implement and perform the experimental analysis. GPT 6 Astra was used to audit all reported results through code review, artifact checks, statistical recomputation and reporting review. These model names and roles are author-reported. Philip Goeckel directed the study, reviewed outputs, made iterative changes and retains responsibility for the final work. AI systems are tools, not authors; auditing does not imply independent repetition of all inference runs.
+Gemini 4 Neon, using high reasoning, was used to implement and perform the experimental analysis. GPT 6 Astra was used to audit all reported results through code review, artifact checks, statistical recomputation and reporting review. These model names and roles are author-reported. The original author directed the study, reviewed outputs, made iterative changes and retains responsibility for the final work. AI systems are tools, not authors; auditing does not imply independent repetition of all inference runs.
 
 ## Citation and license
 
-Please cite Philip Goeckel's accompanying [manuscript](paper/manuscript.md), including the repository commit used. No arXiv identifier or DOI is claimed here.
+Please cite the user's accompanying [manuscript](paper/manuscript.md), including the repository commit used. No arXiv identifier or DOI is claimed here.
 
 Original project code and author-owned accompanying material are available under the [MIT license](LICENSE). Third-party benchmark content, quoted material and model weights are excluded from that grant and retain their upstream terms. [DATASETS.md](DATASETS.md) records attribution, transformations, license sources and unresolved upstream metadata. Model weights are downloaded separately and excluded from Git.
