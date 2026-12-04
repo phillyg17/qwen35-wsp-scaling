@@ -1,6 +1,6 @@
 # Scale-Dependent Alignment-Tax Recovery via Module-Asymmetric Task-Vector Scaling in Hybrid Linear–Full Attention Language Models
 
-**Authors:** Philip Goeckel  
+**Authors:** The author  
 **Date:** December 2026  
 **Code, Protocol, and Audited Artifacts:** [https://github.com/phillyg17/qwen35-wsp-scaling](https://github.com/phillyg17/qwen35-wsp-scaling) (artifact coverage and provenance limits are described in Section 5).
 
@@ -156,7 +156,7 @@ The v3 runner changed before 9B. The available 9B-era source snapshot is preserv
 
 ## 6. AI Assistance and Author Responsibility
 
-Gemini 4 Neon, using high reasoning, was used to implement and perform the experimental analysis. GPT 6 Astra was used to audit all reported results through code review, saved-artifact consistency checks, statistical recomputation and reporting review. These model names and roles are reported by the author. The audits did not independently repeat every model-inference run and retain the limitations documented above. Philip Goeckel directed the research, reviewed outputs and made iterative changes, and retains responsibility for the methods, claims and final manuscript. AI systems are disclosed as tools, not authors.
+Gemini 4 Neon, using high reasoning, was used to implement and perform the experimental analysis. GPT 6 Astra was used to audit all reported results through code review, saved-artifact consistency checks, statistical recomputation and reporting review. These model names and roles are reported by the author. The audits did not independently repeat every model-inference run and retain the limitations documented above. The author directed the research, reviewed outputs and made iterative changes, and retains responsibility for the methods, claims and final manuscript. AI systems are disclosed as tools, not authors.
 
 ## References
 
