@@ -1,0 +1,28 @@
+# Large HuggingFace model checkpoints (~65 GB) — download locally via download_models.py
+models/
+
+# Python & OS caches
+__pycache__/
+*.py[cod]
+*$py.class
+.DS_Store
+.pytest_cache/
+
+# Temporary checkpoints & LaTeX build artifacts
+*_inst_ckpt.json
+*.log
+*.aux
+*.out
+*.toc
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Local environments and reproduction outputs
+.venv*/
+reproduction-*/
+
+# Dataset redistribution permission is unresolved; restore locally for inference.
+data_fresh/openbookqa_fresh.json

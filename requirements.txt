@@ -1,0 +1,9 @@
+# Tested on Apple Silicon (M1 Max, 64 GB unified memory), Python 3.14.3
+mlx>=0.26.0
+mlx-lm==0.31.3
+numpy==2.4.4
+safetensors==0.7.0
+transformers==5.5.0
+datasets==4.8.5
+huggingface-hub>=0.28.0
+matplotlib==3.10.8
