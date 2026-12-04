@@ -2,7 +2,7 @@
 
 **Authors:** Philip Goeckel  
 **Date:** December 2026  
-**Code, Protocol, and Available Artifacts:** local `wsp_scaling/` snapshot; artifact coverage and provenance limits are described in Section 5.
+**Code, Protocol, and Audited Artifacts:** [https://github.com/phillyg17/qwen35-wsp-scaling](https://github.com/phillyg17/qwen35-wsp-scaling) (artifact coverage and provenance limits are described in Section 5).
 
 ---
 
@@ -150,7 +150,7 @@ All 1,800 saved generations were independently regraded by the audit workflow wi
 
 ## 5. Reproducibility & Audit Trail
 
-The local project contains separated exploratory, harmonized, batch-sensitivity, Base-control and fresh-evaluation artifacts, figure-generation code, and CPU regression tests (13 passing at this review). A public release URL has not been supplied; this draft does not claim the project is already publicly released. Audit records are available under `results/v2_uniform/`, its `bs1_sensitivity/` and `bs1_base_controls/` subdirectories, and `results/v3_preregistered/`. Saved outcome checks are not independent model-inference replication. Historical standard GSM evaluations retain parsed answers rather than full generations; the v3 GSM artifacts retain generations.
+The public repository at [https://github.com/phillyg17/qwen35-wsp-scaling](https://github.com/phillyg17/qwen35-wsp-scaling) contains separated exploratory, harmonized, batch-sensitivity, Base-control and fresh-evaluation artifacts, figure-generation code, and CPU regression tests (13 passing at this review). Audit records are available under `results/v2_uniform/`, its `bs1_sensitivity/` and `bs1_base_controls/` subdirectories, and `results/v3_preregistered/`. Saved outcome checks are not independent model-inference replication. Historical standard GSM evaluations retain parsed answers rather than full generations; the v3 GSM artifacts retain generations.
 
 The v3 runner changed before 9B. The available 9B-era source snapshot is preserved, but the earlier source snapshot and any reused baseline's original execution provenance remain unrecovered. The historical resume cache did not bind all evaluator/settings metadata; future code now does and retains baseline origin records. CPU/GPU blending equivalence was not measured. See [PROVENANCE_FOLLOWUP.md](../results/v3_preregistered/PROVENANCE_FOLLOWUP.md) for the exact hashes and unresolved scope. These limitations remain attached to the numerical findings.
 

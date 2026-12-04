@@ -15,7 +15,7 @@
 }
 
 \title{\textbf{Scale-Dependent Alignment-Tax Recovery via Module-Asymmetric Task-Vector Scaling in Hybrid Linear--Full Attention Language Models}}
-\author{Philip Goeckel}
+\author{Philip Goeckel\\ \small\url{https://github.com/phillyg17/qwen35-wsp-scaling}}
 \date{December 2026}
 
 \begin{document}
@@ -134,7 +134,7 @@ On budget-controlled Chat-GSM8K ($n=50$/size, \texttt{max\_tokens=5000}, \texttt
 \begin{enumerate}
   \item \textbf{Scope and non-causality.} Larger relative MLP displacement motivates a hypothesis rather than establishing a causal routing mechanism. The negative scaling slope applies to four tested sizes (27B dense, MoE, and thinking-enabled models were not evaluated), selected checkpoints, English benchmark mixtures, and this fixed edit. Per-task slopes vary (the fresh GSM8K slope is positive), and bootstrap intervals exclude training/discovery variability.
   \item \textbf{Freshness and registration.} Zero normalized prompt/question overlap was verified against earlier cached evaluations; this does not establish absence from model pretraining or semantic independence. Local timestamps support prospective registration without an independently authenticated external timestamp. Contiguous WikiText chunks may be dependent.
-  \item \textbf{Control and provenance limits.} Custom-IF-40 and Chat-GSM8K-50 are small task-specific controls, not broad safety or multi-turn quality audits. In \texttt{v3}, the runner changed before 9B (adding CPU-stream blending and a baseline resume cache); the earlier source snapshot and any reused baseline origin provenance were not recovered, and CPU/GPU blending equivalence was not measured (see \texttt{results/v3\_preregistered/PROVENANCE\_FOLLOWUP.md}). Historical standard GSM8K evaluations retain parsed answers rather than full text. Thirteen CPU regression tests and isolated saved-artifact verification (\texttt{verify\_release.py}) pass; saved-artifact audits are not independent repetitions of model inference.
+  \item \textbf{Control and provenance limits.} Custom-IF-40 and Chat-GSM8K-50 are small task-specific controls, not broad safety or multi-turn quality audits. In \texttt{v3}, the runner changed before 9B (adding CPU-stream blending and a baseline resume cache); the earlier source snapshot and any reused baseline origin provenance were not recovered, and CPU/GPU blending equivalence was not measured (see \texttt{results/v3\_preregistered/PROVENANCE\_FOLLOWUP.md}). Historical standard GSM8K evaluations retain parsed answers rather than full text. Code, audited artifacts, 13 CPU regression tests, and isolated saved-artifact verification (\texttt{verify\_release.py}) are publicly released at \url{https://github.com/phillyg17/qwen35-wsp-scaling}; saved-artifact audits are not independent repetitions of model inference.
 \end{enumerate}
 
 \section{AI Assistance and Author Responsibility}
