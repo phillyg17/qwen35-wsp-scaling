@@ -10,8 +10,6 @@
 
 ## 1. Background: What Is This Research About?
 
-If you are new to this area, here are the three concepts behind this repository:
-
 ### What is Weight-Space Programming (WSP)?
 Normally, changing a language model's behavior requires **training** (fine-tuning on datasets with gradient descent). **Weight-Space Programming (WSP)** instead modifies a model's saved parameter matrices directly using lightweight mathematical operations—taking seconds on a laptop and requiring **no gradient updates or training data**. Examples include:
 - **Spectral surgery (LASER):** truncating or rescaling the singular values (SVD) of weight matrices to denoise them.
