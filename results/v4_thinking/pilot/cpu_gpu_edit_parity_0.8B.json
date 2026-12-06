@@ -1,0 +1,14 @@
+{
+  "size": "0.8B",
+  "alphas": [
+    0.8,
+    1.1,
+    0.75,
+    0.85
+  ],
+  "n_tensors_checked": 320,
+  "n_bitwise_identical": 320,
+  "all_bitwise_identical": true,
+  "max_abs_diff": 0.0,
+  "sample_mismatches": []
+}

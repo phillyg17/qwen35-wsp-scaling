@@ -1,0 +1,31 @@
+{
+  "seed": 20261205,
+  "ifeval_verifier_sha256": {
+    "instructions.py": "f31b7024c945da24dfd49f8f6c0c4e0e5f23849f4f9654869cc9d30c5011cdb1",
+    "instructions_util.py": "a73797261eee5bf447e279d82a2b700b1bdd3cb1193412dbab1270a85832bc6b",
+    "instructions_registry.py": "5eb6ec2fc9c4343aa28e82ac3fe2ca5f3a82e712604eb8e1ffbe33b8a08cee35",
+    "evaluation_lib.py": "45220d0428a6bbe4caaff707415540e2cfa93a491c09aeed204ce403225dd89a"
+  },
+  "counts": {
+    "math500_pilot": 20,
+    "math500_final_pool": 480,
+    "ifeval_pilot": 20,
+    "ifeval_final_pool": 521,
+    "humaneval_plus_pilot": 14,
+    "humaneval_plus_final_pool": 150
+  },
+  "exclusions": {
+    "math500": [],
+    "ifeval": [],
+    "humaneval_plus": []
+  },
+  "files_sha256": {
+    "math500_pilot.json": "c9090f810dea22a523dc43dca8b71a8f84829018b95de210d3fe3fb4301ce12a",
+    "math500_final_pool.json": "da74e797c05c839840453f3d25951b2b0fcfa62d5cbcbb02cce95bbd0bf1f772",
+    "ifeval_pilot.json": "c7a511828f82595b8087e9f7371e11925f54af065e642a2a05b98548f6dd3426",
+    "ifeval_final_pool.json": "eb76f8431be196aab59e53e6c11f35617499fdaaa509d9ca82e509cf1856720f",
+    "humaneval_plus_pilot.json": "ae155008a99f7f1c946ff4c13c3a64e7b4858f0a60f8151e3f271e7018a6ea5d",
+    "humaneval_plus_final_pool.json": "b1ad35cc52e5836711cf8eca172e84f0b51bef5ac9fab153f83fd122aa8b7dd8"
+  },
+  "zero_overlap_verified": true
+}
