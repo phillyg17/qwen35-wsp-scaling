@@ -72,7 +72,43 @@ All four sizes chose `tv_asym_fa1.10_mlp0.75_dn0.80`. The 11-candidate grid and 
 
 ## What the tests showed
 
-After choosing the edit, I tested it on **2,498 questions that had not been used in the project's earlier evaluations**. The edit and evaluation rules were fixed beforehand in a [local preregistration](results/v3_preregistered/PREREGISTRATION.md).
+The two main evaluations used the following benchmarks. Counts are questions per model size; the unedited and edited models answered the same questions.
+
+| Benchmark | Earlier evaluation (v2) | Fresh confirmation (v3) |
+| --- | ---: | ---: |
+| ARC-Challenge | 1,172 | — |
+| MMLU-Pro | 700 | 700 |
+| HellaSwag | 600 | 600 |
+| WinoGrande | 1,000 | — |
+| GSM8K | 100 | 100 |
+| OpenBookQA | — | 498 |
+| CommonsenseQA | — | 600 |
+| **Total** | **3,572** | **2,498** |
+
+The mix covers science, knowledge across subjects, everyday reasoning and arithmetic. That helps distinguish an edit that benefits several kinds of questions from one that only helps a particular task. Most tests use fixed answer choices, making comparisons repeatable and practical to run across several models on a laptop. GSM8K adds a check where the model has to generate an answer itself.
+
+<details>
+<summary>What each benchmark contributes</summary>
+
+- **[ARC-Challenge](https://huggingface.co/datasets/allenai/ai2_arc):** School-level science questions from the harder ARC subset. It checks whether an edit helps the model apply scientific knowledge to questions, rather than only improving its text predictions.
+- **[MMLU-Pro](https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro):** Knowledge and reasoning questions across 14 subject areas. It broadens the evaluation beyond science or math alone. The study samples across all categories so the comparison is not dominated by whichever subjects appear first in the dataset.
+- **[HellaSwag](https://huggingface.co/datasets/Rowan/hellaswag):** Choosing a plausible continuation of an everyday situation. It adds a test of practical commonsense reasoning and contextual understanding, complementing academic questions.
+- **[WinoGrande](https://huggingface.co/datasets/allenai/winogrande):** Filling a blank by choosing between two alternatives using the surrounding context. It checks sensitivity to meaning and everyday relationships in short sentences.
+- **[GSM8K](https://huggingface.co/datasets/openai/gsm8k):** Grade-school math word problems that usually require several steps. The model generates a response and its final numerical answer is checked, adding a different task and scoring format from the multiple-choice tests.
+- **[OpenBookQA](https://huggingface.co/datasets/allenai/openbookqa):** Questions designed to combine elementary science facts with broader knowledge. It adds a science benchmark that was not used to select the edit. Despite the name, this project's evaluation supplies the question and answer choices, not an external book of facts.
+- **[CommonsenseQA](https://huggingface.co/datasets/tau/commonsense_qa):** Questions about everyday concepts and relationships. It adds another benchmark not used during edit selection, testing whether the result carries over beyond the original question sets.
+
+OpenBookQA and CommonsenseQA broaden the fresh confirmation to new benchmarks; the unused MMLU-Pro, HellaSwag and GSM8K questions check the fixed edit on new examples of familiar tasks. This combination tests both forms of generalization, within the limits of the sampled datasets.
+
+</details>
+
+The fresh confirmation used different questions from the earlier evaluation, including where the benchmark names overlap. Its edit and evaluation rules were fixed beforehand in a [local preregistration](results/v3_preregistered/PREREGISTRATION.md). Both evaluations also measured text prediction on **100 WikiText-2 chunks of 512 tokens**, using chunks 0–99 for v2 and 100–199 for v3; these are separate from the question totals.
+
+**[WikiText-2](https://huggingface.co/datasets/Salesforce/wikitext)** serves a different purpose: it measures how well the model predicts ordinary written text. This helps check whether an accuracy gain comes with worse language modeling, and whether moving toward Base recovers some of its text-prediction performance. A lower perplexity score does not by itself establish better reasoning or chat ability.
+
+The separate chat check used **40 custom instruction-following prompts and 50 Chat-GSM8K questions** per size. These address the main tradeoff in moving an Instruct model toward Base: recovering completion performance could weaken its ability to follow requests. The custom prompts check verifiable instructions, while Chat-GSM8K checks math through the chat interface. They are a small control, not a full assessment of assistant quality, and are not included in the totals above.
+
+The fresh-confirmation accuracy results were:
 
 | Model size | Instruct accuracy | Edited accuracy | Change |
 | --- | ---: | ---: | ---: |
