@@ -2,13 +2,13 @@
 
 **Scale-Dependent Alignment-Tax Recovery via Module-Asymmetric Task-Vector Scaling**
 
-> **TL;DR:** Can you edit a finished language model's saved weights directly—with simple linear algebra and **zero retraining**—to undo accuracy and perplexity drops introduced by chat/instruction post-training? And does that still work as models get bigger? Across four dense **Qwen3.5** sizes (**0.8B, 2B, 4B, and 9B**; both Base and Instruct), we found that **blind single-model weight tweaks failed (0/32 significant wins)**, whereas **module-asymmetric Base↔Instruct task-vector scaling** consistently recovered substantial completion accuracy at **0.8B–4B** (`+0.9` to `+2.0 pp`) before tapering off at **9B** (no statistically significant gain detected), while reducing WikiText-2 perplexity by **8–12%** at every tested size.
+> **TL;DR:** Can you edit a finished language model's saved weights directly—with simple linear algebra and **zero retraining** to undo accuracy and perplexity drops introduced by chat/instruction post-training? And does that still work as models get bigger? Across four dense **Qwen3.5** sizes (**0.8B, 2B, 4B, and 9B**; both Base and Instruct), we found that **blind single-model weight tweaks failed (0/32 significant wins)**, whereas **module-asymmetric Base↔Instruct task-vector scaling** consistently recovered substantial completion accuracy at **0.8B–4B** (`+0.9` to `+2.0 pp`) before tapering off at **9B** (no statistically significant gain detected), while reducing WikiText-2 perplexity by **8–12%** at every tested size.
 
 ![Task-vector accuracy gains across tested model sizes](figures/fig3_scaling_law.png)
 
 ---
 
-## 1. Background: What Is This Study About?
+## 1. Background: What Is This Research About?
 
 If you are new to this area, here are the three concepts behind this repository:
 
