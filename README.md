@@ -1,6 +1,6 @@
-# Can weight edits improve larger language models?
+# Can weight edits improve larger language models and how do they scale?
 
-This project tests whether small, direct changes to a language model's weights can improve its overall performance without retraining—and whether those improvements grow as the model gets bigger.
+This project tests whether small, direct changes to a language model's weights can improve its overall performance without retraining and whether those improvements grow as the model gets bigger.
 
 I tested four sizes of Qwen3.5: **0.8B, 2B, 4B and 9B parameters**, using both the original pretrained models and their instruction-following versions. The experiments ran on an **M1 Max MacBook Pro**, using Apple's MLX framework.
 
