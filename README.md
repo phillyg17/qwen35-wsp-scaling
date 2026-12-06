@@ -1,134 +1,147 @@
-# Qwen3.5 Weight-Space Programming Scaling
+# Can weight edits improve larger language models?
 
-**Scale-Dependent Alignment-Tax Recovery via Module-Asymmetric Task-Vector Scaling**
+This project tests whether small, direct changes to a language model's weights can improve its overall performance without retraining—and whether those improvements grow as the model gets bigger.
 
-> **TL;DR:** Can you edit a finished language model's saved weights directly—with simple linear algebra and **zero retraining** to undo accuracy and perplexity drops introduced by chat/instruction post-training? And does that still work as models get bigger? Across four dense **Qwen3.5** sizes (**0.8B, 2B, 4B, and 9B**; both Base and Instruct), we found that **blind single-model weight tweaks failed (0/32 significant wins)**, whereas **module-asymmetric Base↔Instruct task-vector scaling** consistently recovered substantial completion accuracy at **0.8B–4B** (`+0.9` to `+2.0 pp`) before tapering off at **9B** (no statistically significant gain detected), while reducing WikiText-2 perplexity by **8–12%** at every tested size.
+I tested four sizes of Qwen3.5: **0.8B, 2B, 4B and 9B parameters**, using both the original pretrained models and their instruction-following versions. The experiments ran on an **M1 Max MacBook Pro**, using Apple's MLX framework.
 
-![Task-vector accuracy gains across tested model sizes](figures/fig3_scaling_law.png)
+The main finding was that **one edit improved benchmark accuracy at 0.8B, 2B and 4B, but showed no statistically significant accuracy gain at 9B**. Its accuracy benefit declined overall with model size. It also improved text prediction at all four sizes. Simpler edits that used only one model checkpoint produced no statistically significant accuracy gains in the 32 selected tests.
 
----
+![Accuracy changes and text-prediction improvements across the four model sizes](figures/fig3_scaling_law.png)
 
-## 1. Background: What Is This Research About?
+The [paper](paper/manuscript.md) covers the full study. This repository contains the code, saved results, figures and audit records so others can examine the findings.
 
-### What is Weight-Space Programming (WSP)?
-Normally, changing a language model's behavior requires **training** (fine-tuning on datasets with gradient descent). **Weight-Space Programming (WSP)** instead modifies a model's saved parameter matrices directly using lightweight mathematical operations—taking seconds on a laptop and requiring **no gradient updates or training data**. Examples include:
-- **Spectral surgery (LASER):** truncating or rescaling the singular values (SVD) of weight matrices to denoise them.
-- **Layer recirculation (RYS):** looping a block of middle layers twice during inference without changing weights.
-- **Residual / attention gain scaling:** multiplying specific sub-layer projections or linear-attention decay parameters by small scalars.
-- **Task-vector scaling:** taking the difference between a **Base** (pretrained) checkpoint and an **Instruct** (post-trained) checkpoint, $\Delta W = W_{\text{inst}} - W_{\text{base}}$, and rescaling that difference per module type.
+## What is weight-space programming?
 
-### What is the "Alignment Tax"?
-Modern LLMs are built in two major stages:
-1. **Pretraining (`Base` model):** Trained on massive text corpora to predict the next token. Strong raw language modeling and completion ability, but does not reliably follow chat instructions.
-2. **Post-training (`Instruct` model):** Supervised fine-tuning and preference/RL alignment teach the model to chat and follow instructions, but frequently degrade base language modeling perplexity and zero-shot completion accuracy. This drop from Base to Instruct is commonly called the **alignment tax** (shorthand for the observed Base–Instruct benchmark gap).
+A model's weights are the numbers learned during training. Weight-space programming works directly with those numbers: inspect them, propose a change, then test how the model behaves. In agent-driven WSP, a language model helps carry out that investigation and writes the editing code. The edits do not require backpropagation, but finding a useful one can still involve many evaluations.
 
-### Why Qwen3.5 (`0.8B`, `2B`, `4B`, `9B`)?
-Most prior WSP papers test a single model size or compare unrelated model families. The dense **Qwen3.5** models (`0.8B`, `2B`, `4B`, `9B`) all share the same **3:1 hybrid architecture**—three **Gated DeltaNet** (linear-attention) layers for every one **Gated Full-Attention** layer, paired with standard **MLP** feed-forward blocks—and release matched **Base** and **Instruct** checkpoints at every size. That makes them an ideal testbed to measure how WSP behaves across an $11\times$ parameter range within one model family. *(Note: width and depth also vary across sizes, and the dense 27B model was not evaluated, so results are within this family and protocol rather than a universal scaling law.)*
+There are several ways to edit weights. You can rescale a layer, change a small set of connections, simplify a matrix, or combine the differences between related checkpoints. Earlier work on [task arithmetic](https://arxiv.org/abs/2212.04089) established how differences between pretrained and fine-tuned weights can be reused as editing directions. [LASER](https://arxiv.org/abs/2312.13558) explores reducing the rank of selected weight matrices. Neither method guarantees an improvement on a new model or task.
 
----
+This project studies a controlled set of direct edits, including task-vector scaling. It uses a predefined candidate grid so the comparison across model sizes is easier to interpret. That is a narrower experiment than letting an agent invent a different intervention for every model and task. “No retraining” also does not mean “no data”: the candidate edits are evaluated on development questions before being tested on held-out questions.
 
-## 2. Where Weight Edits Were Made — and Why
+## The idea behind the edit
 
-### Step 1: Testing Blind Single-Model Edits (Exploratory 4×2 Series)
-First, we tested four families of single-model edits (requiring only one checkpoint—no Base/Instruct pair) across all 8 checkpoints (`0.8B–9B × Base/Instruct`, 33 DEV candidates per checkpoint):
-1. **Residual / Sub-layer Gain:** Scaling MLP, DeltaNet, Full-Attention, or final norm weights (`0.90×` to `1.10×`).
-2. **Attention / DeltaNet Decay:** Shifting DeltaNet `A_log` decay rates or Q/K normalization weights.
-3. **Spectral Surgery (LASER):** Truncated SVD (`k=0.75–0.88`) and smooth singular-value power sharpening (`p=0.94, 1.06`) on late-quarter MLP `down_proj`, DeltaNet `out_proj`, and Full-Attention `o_proj`.
-4. **Period-4 Layer Recirculation (RYS):** Looping 1 or 2 hybrid 4-layer blocks in the middle of the network.
+Qwen releases a **Base** model trained to predict text and an **Instruct** model further trained to answer questions and follow instructions. That additional training changes the model's weights. In this study, the Instruct models scored below their Base counterparts on the completion benchmarks. The paper calls this observed gap the *alignment tax*.
 
-**Result:** Across **32** DEV-selected TEST evaluations, **0 / 32 produced a statistically significant positive accuracy gain**, and **RYS significantly hurt all 4 / 4 Instruct models** (`−1.57%` to `−1.88%`, unadjusted $p < 0.004$).
+The edit uses the difference between those two sets of weights. It moves some parts of the Instruct model closer to Base, while slightly extending the changes in its full-attention layers. There is no additional training, though benchmark examples are used to choose among candidate edits.
 
-### Step 2: The Geometric Clue Behind Module-Asymmetric Edits
-Inspecting the actual weight changes between each Base and Instruct checkpoint revealed a consistent structural pattern across all four sizes (Figure 1):
+The comparison starts with matching weight tensors from Base and Instruct at the **same model size**. I measure how much each tensor changed relative to its original size, then compare those measurements across parts of the model. In the saved results, MLP feed-forward weights changed about **2.15–2.25 times as much as full-attention weights**, in relative terms. This suggested testing different amounts of rollback for different parts of the model; it did not establish that the larger changes were harmful.
 
-![Pre-edit weight geometry and Base-to-Instruct displacement](figures/fig1_geometry.png)
+The exact multipliers were chosen by testing 11 candidate recipes on development data, balancing accuracy against text-prediction quality. All four sizes selected the same recipe. That made it possible to test one fixed edit across the whole range.
 
-- Post-training moved **MLP weights more than 2.15× as much as Full-Attention or DeltaNet weights** (relative displacement $\|\Delta W\|/\|W\|$: **5.97%–8.94%** in MLPs vs **2.73%–3.98%** in Attention/DeltaNet).
-- This motivated a simple hypothesis: if post-training over-perturbs MLPs (hurting base knowledge/completion) while relying on Full-Attention for instruction routing, then **rolling back MLPs and DeltaNet while preserving or slightly boosting Full-Attention** should outperform uniform global rollback. *(Note: weight norms motivate the edit design; they do not by themselves prove a causal routing mechanism.)*
+<details>
+<summary>How the weights are measured and the edit is chosen</summary>
 
-### Step 3: The Winning Module-Asymmetric Task-Vector Edit
-Using only the Base and Instruct checkpoints, we modify weights in place via:
+**1. Measure the Base-to-Instruct change.** For each matching tensor $k$, the code computes:
 
-$$W_{\text{edited}} = W_{\text{base}} + \alpha_{\text{module}} \cdot (W_{\text{instruct}} - W_{\text{base}})$$
+$$\Delta W_k = W_{\mathrm{instruct},k} - W_{\mathrm{base},k},\qquad r_k = \frac{\|\Delta W_k\|_F}{\|W_{\mathrm{base},k}\|_F + 10^{-12}}$$
 
-On a uniform 11-candidate DEV grid (`v2_uniform`), **all four model sizes independently selected the exact same module-asymmetric setting (`tv_asym_fa1.10_mlp0.75_dn0.80`)**:
+The Frobenius norm $\|W\|_F$ is the square root of the sum of squared entries. Dividing by the Base tensor's norm makes the change relative to that tensor's scale. A value of 0.08 means the difference has a norm equal to about 8% of the original—not that 8% of its entries changed.
 
-| Module Group | Parameter Pattern | Multiplier ($\alpha$) | Intuition |
-| :--- | :--- | :---: | :--- |
-| **MLPs** | `*.mlp.*` | **`0.75`** | Roll back 25% of the large post-training MLP weight shift |
-| **Gated DeltaNet** | `*linear_attn.*` | **`0.80`** | Roll back 20% of the linear-attention shift |
-| **Gated Full Attention** | `*self_attn.*` | **`1.10`** | Preserve and slightly boost (+10%) the full-attention shift |
-| **Other Parameters** | embeddings, norms, head | **`0.85`** | Mild 15% rollback toward Base |
+The reported module values are **unweighted averages of these per-tensor ratios**, not one norm over all concatenated weights and not averages weighted by parameter count. For example, the 2B results give 8.94% for MLPs, 3.98% for full attention and 3.88% for DeltaNet. The MLP/full-attention ratio is about 2.25. See [`compute_base_to_instruct_diff`](diagnostics.py) and the equivalent chunked calculation in [interventions.py](interventions.py).
 
----
+**2. Check the shape of the weight spectrum.** The exploratory diagnostics also measure whether a matrix's squared singular values are concentrated in a few directions. For singular values $\sigma_i$, the code uses:
 
-## 3. Testing Methodology (and How We Controlled Common Pitfalls)
+$$p_i = \frac{\sigma_i^2}{\sum_j \sigma_j^2},\qquad r_{\mathrm{eff}} = \exp\left(-\sum_i p_i\log p_i\right)$$
 
-Weight-editing studies are easy to overfit or confound. This study separates its experiments into **three strictly isolated tiers** and enforces four methodological safeguards:
+It reports $r_{\mathrm{eff}}/\min(m,n)$ for an $m\times n$ matrix, with small numerical stabilizers in the implementation. Higher values indicate a more evenly spread spectrum. These diagnostics help describe the weights and motivate candidate edits; they do not calculate an optimal rollback or prove that a layer is redundant.
 
-1. **Strict DEV vs. TEST Separation + `no_edit` Guard:** Candidate edits are chosen *only* on DEV splits (with 14-category stratified MMLU-Pro DEV), subject to a hard WikiText-2 perplexity guard (`ΔWT2 ≤ +0.50`) and an explicit `no_edit` option. TEST splits are never used for selection.
-2. **Three Separated Evaluation Tiers:**
-   - **Tier 1 — Exploratory 4×2 Series (`results/`):** 32 single-model tests + initial Task-Vector exploration across `n = 3,572` TEST items (ARC-Challenge `1,172`, MMLU-Pro `700`, HellaSwag `600`, WinoGrande `1,000`, 4-shot GSM8K `100`) and `100` WikiText-2 chunks (`51,100` tokens).
-   - **Tier 2 — Harmonized Rerun, `bs=1` Reference Verification, & Base Controls (`results/v2_uniform/`):** Uniform 11-candidate Task-Vector sweep across all four sizes. Because Tier 2 re-evaluates the same cached 3,572 TEST items as Tier 1, we treat it as a **corrected, harmonized rerun**, not independent confirmation. After a 64-item/benchmark DEV numerical sensitivity check uncovered BF16 batching flips on MMLU-Pro near-ties, we re-evaluated the frozen Instruct and edited checkpoints at **`bs=1` reference** across all previously batched TEST paths (`bs1_sensitivity/`), and evaluated all four **Base** checkpoints at **`bs=1`** (`bs1_base_controls/`) for an apples-to-apples 3-way comparison.
-   - **Tier 3 — Locally Preregistered Fresh Zero-Overlap Split (`results/v3_preregistered/`):** Before downloading or building any new evaluation items, we locked [`PREREGISTRATION.md`](results/v3_preregistered/PREREGISTRATION.md) specifying the single frozen edit (`tv_asym_fa1.10_mlp0.75_dn0.80`), zero DEV selection, `bs=1` reference across all paths, and three quantitative pass/fail rules (**H1–H3**). We then built a **2,498-item zero-overlap suite**—adding two brand-new benchmarks (**OpenBookQA** `498`, **CommonsenseQA** `600`) plus strictly disjoint slices of **MMLU-Pro** (`700`), **HellaSwag** (`600`), and **GSM8K** (`100`)—along with `100` additional WikiText-2 test chunks (`100..199`).
-3. **Budget-Controlled Chat & Instruction-Following Check (`chat_if_eval.py`):** To check whether rolling back weights breaks chat ability, we evaluated 40 programmatic verifiable instruction prompts (`Custom-IF-40`, cap 256 tokens) and 50 Chat-GSM8K prompts (`enable_thinking=False`). An early 384-token pilot (`archive_gsm384/`) revealed 68% truncation on 2B-Instruct; raising the Chat-GSM8K cap to **5,000 tokens** removed that truncation confound, and cap-hit counts are reported alongside accuracy.
-4. **Paired Statistics & Full Provenance:** All accuracy comparisons use exact two-sided McNemar tests, Holm-Bonferroni correction across the 4 sizes, Newcombe-Wilson paired CIs, and a **question-paired, benchmark-stratified bootstrap** (5,000 draws, seed 42) for cross-size scaling slopes. Every Tier 2/3 run logs pre-run SHA256 hashes of weight shards, scripts, datasets, and per-item predictions/scores, audited independently across four `AUDIT.md` records.
+**3. Construct candidate edits.** For each group of weights:
 
----
+$$W_{\text{edited}} = W_{\text{base}} + \alpha \left(W_{\text{instruct}} - W_{\text{base}}\right)$$
 
-## 4. Overall Findings & Key Takeaways
+An α of 1 keeps the Instruct weights; 0 returns them to Base.
 
-| Size | `v2` `bs=1` Ref ΔAcc ($n=3{,}572$, $p_H$) | `v2` Base→Inst Gap & % Recovered (`bs=1`) | `v3` Preregistered Fresh ΔAcc ($n=2{,}498$, $p_H$) | `v3` Additional WT2 ΔPPL (100 chunks, $z$) |
-| :--- | :---: | :---: | :---: | :---: |
-| **Qwen3.5-0.8B** | **+1.37 pp** ($0.0013$) | −2.38 pp (**57.7%** rec) | **+1.68 pp** ($0.0005$) | **−11.8%** (100/100, $z=-34.9$) |
-| **Qwen3.5-2B** | **+1.51 pp** ($0.0001$) | −4.12 pp (**36.7%** rec) | **+2.00 pp** ($<10^{-4}$) | **−8.6%** (100/100, $z=-29.0$) |
-| **Qwen3.5-4B** | **+0.92 pp** ($0.0069$) | −1.34 pp (**68.8%** rec) | **+0.96 pp** ($0.0344$) | **−9.7%** (100/100, $z=-23.8$) |
-| **Qwen3.5-9B** | `+0.22 pp` ($0.5123$) | −1.04 pp (21.6% rec) | `−0.24 pp` ($0.5614$) | **−9.6%** (100/100, $z=-20.6$) |
-| **Paired Slope (95% CI)** | **−1.140 pp/10×** `[−1.997, −0.299]` | WT2 PPL gap recovery: **50–63%** | **−1.921 pp/10×** `[−2.942, −0.909]` | **3 / 3 operational criteria met** |
+| Part of the model | α | Change relative to Instruct |
+| --- | ---: | --- |
+| MLP feed-forward layers | 0.75 | Move 25% of the way back toward Base |
+| DeltaNet linear-attention layers | 0.80 | Move 20% back toward Base |
+| Full-attention layers | 1.10 | Extend the Base-to-Instruct change by 10% |
+| Other weights | 0.85 | Move 15% back toward Base |
 
-*Accuracy differences are in percentage points (pp); WT2 differences are relative percentages; $p_H$ denotes Holm-adjusted paired McNemar $p$-values (for `v3` 2B, raw $p \approx 3.14\times 10^{-6}$, Holm $\approx 1.26\times 10^{-5}$). All three written operational criteria (H1–H3) were met. H3 establishes PPL improvement at each tested size, **not equality or scale invariance of the effects**. At 9B, no statistically significant accuracy gain was detected; this does not establish zero effect or equivalence.*
+For a simple numerical example, if a Base weight is 0.20 and its Instruct counterpart is 0.28, an MLP multiplier of 0.75 produces $0.20 + 0.75(0.28-0.20)=0.26$. This keeps 75% of the change; it does not multiply the Instruct weight itself by 0.75. The implementation computes updates in float32 and stores them in the model's original dtype.
 
-![Alignment-tax recovery and Chat/IF controls](figures/fig4_tax_and_chat.png)
+**4. Choose using development results.** The grid includes global scaling, changes to individual module groups and two asymmetric recipes. Each candidate is scored against unedited Instruct using mean accuracy across ARC-Challenge, MMLU-Pro, HellaSwag and WinoGrande, plus WikiText-2 perplexity:
 
-### Five Practical Takeaways
-1. **Blind single-model weight edits did not improve accuracy here (0 / 32 wins):** Without a Base checkpoint to define the post-training direction, generic gain scaling, DeltaNet decay shifts, LASER SVD surgery, and RYS layer looping failed to produce significant TEST gains—and RYS actively harmed all four Instruct sizes.
-2. **Module-asymmetric Task-Vector rollback works reliably at small-to-mid scales (`0.8B–4B`):** Rolling back MLPs (`0.75×`) and DeltaNet (`0.80×`) while boosting Full-Attention (`1.10×`) delivered significant, replicated gains across both the harmonized `bs=1` rerun (`+1.37, +1.51, +0.92 pp`) and the locally preregistered zero-overlap suite (`+1.68, +2.00, +0.96 pp`).
-3. **Completion accuracy gains diminish with scale (`−1.14` to `−1.92 pp / 10×`):** On both suites, the question-paired 95% bootstrap slope interval excludes zero, and no statistically significant accuracy gain was detected at `9B` (`+0.22 pp` in `v2`, `−0.24 pp` in `v3`). Base controls show that the observed Base→Instruct completion gap is much smaller at `4B–9B` (`−1.34`, `−1.04 pp`) than at `2B` (`−4.12 pp`), consistent with less completion headroom to recover—though this does not establish a causal mechanism or ceiling for other edits.
-4. **Perplexity improvement persists across all four sizes (`0.8B–9B`):** Unlike completion accuracy, WikiText-2 perplexity improved on **100 / 100 chunks at every tested size** in both splits (`−7.8%` to `−12.1%`), recovering `50%–63%` of the Base→Instruct perplexity gap even at `9B`.
-5. **Chat & instruction-following controls are encouraging at `2B–9B`, but not a blanket guarantee:** On `Custom-IF-40` + 5,000-token `Chat-GSM8K`, `Base` drops sharply on instruction following (`65.0%` pooled IF vs `77.5%` Instruct), while `tv_asym` avoids collapsing back to Base (`80.0%` pooled IF; pooled combined `80.8%` vs `80.0%` Instruct—descriptive because prompts repeat across sizes). Per-size combined non-inferiority (`−5 pp` margin) passed individually only at **2B** (`+8.9 pp`; IF passed, GSM lower bound `−5.066 pp` narrowly missed); `4B` and `9B` had `0.0 pp` combined difference with underpowered per-size CIs ($n=90$), and `0.8B` dipped `−5.6 pp` (`−7.5 pp` IF). Raw generations and cap-hit counts are saved in `results/v2_uniform/artifacts/`.
+$$S = \Delta A_{\mathrm{macro}} - 0.03\max(0,\Delta P) - 0.005\Delta P$$
 
----
+Here $\Delta A_{\mathrm{macro}}$ is edited minus Instruct accuracy, measured as a fraction between 0 and 1 before subtraction. Likewise, $\Delta P=P_{\mathrm{edited}}-P_{\mathrm{instruct}}$ is measured in perplexity units, not percent. The rule rewards accuracy gains and lower perplexity, with a larger penalty for worse perplexity. For the deployable selection, candidates that raise perplexity by more than 0.50 are rejected; the best remaining candidate must score above the unchanged model's score of zero, or the choice is `no_edit`. These are experiment-design choices, not quantities derived from the weight norms. The runner also records a diagnostic best edit separately; all four selected task-vector edits passed the deployable rule.
 
-## 5. Scope and Provenance
+All four sizes chose `tv_asym_fa1.10_mlp0.75_dn0.80`. The 11-candidate grid and scoring rule are in [run_study.py](run_study.py). The selected edits were then evaluated on TEST, and the same recipe was frozen for the later fresh confirmation. This identifies the best recipe under the tested grid and score, not the best possible weight edit.
 
-- “Fresh” means no normalized prompt/question overlap with earlier cached project evaluations. It does not establish absence from pretraining or semantic independence.
-- Registration hashes and local timestamps are consistent with the reported sequence, but are not independently authenticated timestamps.
-- The runner changed before the 9B confirmation (adding CPU-stream blending and a baseline resume cache to avoid a Metal GPU timeout). The earlier source snapshot and any reused baseline's original execution provenance have not been recovered, and CPU/GPU edited-weight equivalence was not established. See [the provenance follow-up](results/v3_preregistered/PROVENANCE_FOLLOWUP.md).
-- Historical exploratory artifacts are less complete than later runs, including missing full GSM8K generations. Current safeguards cannot reconstruct missing historical evidence.
-- Audits checked code, artifacts, statistical calculations and reporting; they did not independently repeat every inference run. This is a research release for scrutiny, not a peer-review or reproducibility certification.
+</details>
 
----
+## What the tests showed
 
-## 6. Where to Start
+After choosing the edit, I tested it on **2,498 questions that had not been used in the project's earlier evaluations**. The edit and evaluation rules were fixed beforehand in a [local preregistration](results/v3_preregistered/PREREGISTRATION.md).
 
-| Path | Contents |
+| Model size | Instruct accuracy | Edited accuracy | Change |
+| --- | ---: | ---: | ---: |
+| 0.8B | 33.19% | 34.87% | +1.68 percentage points |
+| 2B | 40.47% | 42.47% | +2.00 percentage points |
+| 4B | 52.96% | 53.92% | +0.96 percentage points |
+| 9B | 56.65% | 56.41% | −0.24 percentage points |
+
+The gains at the first three sizes were statistically significant after correcting for the four comparisons. The 9B result was inconclusive: it does not establish either a benefit or an exactly zero effect. The [earlier evaluation](results/v2_uniform/SCALING_SUMMARY.md), on 3,572 questions, showed the same broad pattern.
+
+Text prediction improved at every size. On 100 additional WikiText-2 passages, **perplexity fell by about 9–12%**. Perplexity measures how well a model predicts the text it is given; lower is better. This is a separate result from answering more benchmark questions correctly, and it does not establish equal benefits across sizes.
+
+Chat performance needs more testing. A small check of instruction following and chat math met the study's threshold for preserving performance only at **2B**. At 4B and 9B the combined scores were unchanged, but the sample was too small to establish preservation. At 0.8B the combined score fell by 5.6 percentage points. The completion gains should therefore not be read as a general upgrade to the chat model.
+
+See the [fresh-evaluation summary](results/v3_preregistered/FRESH_CONFIRMATION_SUMMARY.md) for confidence intervals, statistical tests and results by benchmark.
+
+## How this relates to Hu et al.'s WSP study
+
+[Hu et al., *Exploring Weight-Space Programming: Capabilities, Generalization, and Limitations*](https://arxiv.org/abs/2611.09382) study 16 agent-led editing searches across seven benchmarks at 0.8B and 9B. They already report larger gains at the smaller size and uneven transfer between tasks. This project follows up on the scaling question with a different editing method and two intermediate sizes.
+
+| Aspect | Hu et al. | This project |
+| --- | --- | --- |
+| Model sizes | Qwen3.5 0.8B and 9B | Adds 2B and 4B, with matched Base/Instruct pairs |
+| Edit discovery | GPT 6 Astra proposes interventions from weights and behavioral feedback | A fixed grid of edits; the main result uses Base-to-Instruct differences |
+| Editing scope | Transformer-block edits; embeddings, final norm, output head and architecture stay fixed | Module-wide scaling, including other matching weights at α = 0.85 |
+| Main evaluation | Seven task families and transfer between tasks | Completion accuracy, WikiText-2 prediction, a small chat control and a paired scaling estimate |
+
+Their [evaluation protocol](https://arxiv.org/html/2611.09382v1#S5) uses thinking-enabled generation with a 32,768-token limit; this study mainly scores candidate answers. Both use held-out tests. Differences in tasks and decoding prevent direct comparisons of the gain sizes.
+
+The added evidence here is a four-size comparison of one reproducible recipe, explicit Base–Instruct comparisons, checks for batching effects, and a frozen-edit evaluation on additional questions. It separates the shrinking accuracy benefit from the text-prediction improvement that remains at 9B.
+
+This is a complementary study, not a direct replication or a comparison of which editing agent is better. Its 0/32 result for the tested single-model edits does not rule out the targeted interventions in Hu et al., and the gain sizes cannot be compared directly across different tasks and decoding settings. The task-vector operation also builds on earlier work; the contribution is the evaluation of how this recipe behaves across sizes.
+
+## How much can we conclude?
+
+The evidence supports a useful but limited finding: **this particular edit helped the smaller models more than the larger ones on these tests**. It does not tell us how every kind of weight edit will behave as models grow.
+
+The models come from one family, and their width and depth change along with parameter count. The dense 27B model has not been tested. “Previously unused questions” means unused in this project; it does not mean they were absent from the models' training data.
+
+There are also gaps in the experiment records. The evaluation code changed before the 9B confirmation run, and the earlier source version and any resumed baseline's original execution history have not been recovered. The audits verified the saved calculations, but those gaps limit how fully the historical runs can be reconstructed. The [provenance notes](results/v3_preregistered/PROVENANCE_FOLLOWUP.md) explain what is known and what remains uncertain.
+
+<details>
+<summary>Evaluation design and statistical details</summary>
+
+Candidate edits were selected on development data and then evaluated on held-out test data. The corrected `v2_uniform` series reused the original test questions, so it is a rerun rather than independent confirmation. The later `v3_preregistered` evaluation used a fixed edit with no further selection, adding OpenBookQA and CommonsenseQA alongside unused questions from MMLU-Pro, HellaSwag and GSM8K.
+
+Batching affected some close answer scores in BF16 arithmetic. The three originally batched test paths were therefore rerun one item at a time. The remaining paths already used single-item evaluation. The fresh confirmation used single-item evaluation throughout.
+
+Accuracy comparisons use paired McNemar tests with Holm correction across sizes. Scaling estimates use a question-paired, benchmark-stratified bootstrap. The estimated change in accuracy benefit per tenfold increase in parameters was −1.14 percentage points in the earlier evaluation and −1.92 in the fresh evaluation; both 95% bootstrap intervals excluded zero.
+
+All three preregistered acceptance rules were met. The perplexity rule tested improvement at every size, not equality of effects. Registration was recorded locally; its timestamps have not been independently authenticated.
+
+The chat check used 40 custom instruction prompts and 50 Chat-GSM8K questions per size, with generation limits of 256 and 5,000 tokens respectively. These custom prompts are not the official IFEval benchmark. The combined non-inferiority test allowed a margin of −5 percentage points. Some generation limits were still reached, and the same prompts were reused across sizes, so pooled scores are descriptive.
+
+Some early experiments lack full generated answers. Later artifacts are more detailed, but cannot fill those historical gaps. Full methods and qualifications are in the [paper](paper/manuscript.md) and the audit files alongside the results.
+
+</details>
+
+## Explore or reproduce the work
+
+| Start here | What it contains |
 | --- | --- |
-| [paper/manuscript.md](paper/manuscript.md), [paper/main.tex](paper/main.tex) | Full draft manuscript (Markdown & arXiv LaTeX; LaTeX not compiled during release review) |
-| `results/` | Tier 1: Historical exploratory 4×2 runs |
-| [results/v2_uniform/SCALING_SUMMARY.md](results/v2_uniform/SCALING_SUMMARY.md) | Tier 2: Uniform task-vector series, DEV/TEST batching sensitivity, and scaling summary |
-| `results/v2_uniform/bs1_sensitivity/` | Frozen-edit `bs=1` reference verification of the three originally batched paths (+ `AUDIT.md`) |
-| `results/v2_uniform/bs1_base_controls/` | Harmonized `bs=1` Base controls and three-way comparisons (+ `AUDIT.md`) |
-| [results/v3_preregistered/PREREGISTRATION.md](results/v3_preregistered/PREREGISTRATION.md) | Tier 3: Original locked protocol; retained wording is qualified in the current summary |
-| [results/v3_preregistered/FRESH_CONFIRMATION_SUMMARY.md](results/v3_preregistered/FRESH_CONFIRMATION_SUMMARY.md) | Tier 3: Fresh confirmation outcomes and interpretation limits (+ `AUDIT.md`) |
-| `data/`, `data_fresh/` | Cached benchmark subsets (OpenBookQA text excluded from Git); see [dataset notices](DATASETS.md) |
-| `tests/` | 13 CPU-only statistical and provenance regression tests |
-| `figures/`, `make_figures.py` | Publication vector PDFs / 300 DPI PNGs and reproducible figure generator |
+| [Paper](paper/manuscript.md) | Methods, results and interpretation |
+| [Earlier evaluation](results/v2_uniform/SCALING_SUMMARY.md) | The uniform edit search, batching checks and comparisons |
+| [Fresh evaluation](results/v3_preregistered/FRESH_CONFIRMATION_SUMMARY.md) | Results on the additional questions and passages |
+| [Reproducibility notes](REPRODUCIBILITY.md) | Checks performed and remaining limitations |
+| [Dataset notices](DATASETS.md) | Data sources, attribution and licensing |
 
----
-
-## 7. Verify Saved Results Without Model Inference
-
-Use Python 3.11 or newer in a virtual environment. This path requires only NumPy and Matplotlib; it does not require MLX, model weights, or dataset downloads. It is intended to be platform-independent; the release check was run on macOS arm64. See [validation details](REPRODUCIBILITY.md) for what was actually tested.
+To check the saved results, run the following from the repository root. You need Python 3.11 or newer, but no model downloads or MLX installation:
 
 ```bash
 python3 -m venv .venv-analysis
@@ -137,15 +150,12 @@ python -m pip install -r requirements-analysis.txt
 python verify_release.py
 ```
 
-`verify_release.py` copies the source, cached data, and result artifacts into a temporary directory without models, Git metadata, or caches. It runs the regression suite and chat grader self-test, regenerates both summaries and all figures, compares the archived v2 summary and fresh-summary JSON to the regenerated versions, and verifies that the original `data/`, `data_fresh/`, `results/`, and `figures/` files were unchanged. Temporary outputs are removed after the check. This checks the saved-result pipeline, not fresh package installation or model-inference reproducibility.
+This runs the regression tests and chat grader self-test, regenerates the summaries and figures in a temporary directory, and checks that the archived summaries match. It leaves the original results unchanged. The release check passed on macOS arm64; other platforms and a fresh dependency installation have not been verified.
 
----
+<details>
+<summary>Run the model evaluations on Apple Silicon</summary>
 
-## 8. Re-Run Inference on Apple Silicon
-
-The experimental harness targets **Apple Silicon macOS with MLX**; the author used an M1 Max MacBook Pro (64 GB unified memory). The original environment is recorded per run in the JSON provenance. `requirements.txt` is an installation specification, not a complete environment lock. Larger runs need substantial unified memory and temporary disk space. Other inference platforms have not been validated.
-
-Run from the repository root in a separate environment:
+The inference code uses MLX on Apple Silicon macOS. Larger models need substantial unified memory and temporary disk space. The recorded package versions and checkpoint hashes are in the saved run metadata; other inference platforms have not been tested.
 
 ```bash
 python3 -m venv .venv-mlx
@@ -177,16 +187,12 @@ python run_fresh_confirmation.py --sizes 0.8B 2B 4B 9B \
 
 The sensitivity and Base-control examples compare against the **archived** v2 reports, not the one-size DEV rerun above. The three-path sensitivity runner reuses archived WinoGrande/GSM8K flags and WT2 results; it is not a new inference run on every path. Its checkpoint and dataset checks reject mismatches. Use the committed cached splits for historical comparisons: regenerating them against changing upstream datasets can change hashes or ordering. Do not point reruns or summary regeneration at archived outputs; use the isolated verifier or new output directories.
 
----
+</details>
 
-## 9. AI Assistance and Responsibility
+## About this project
 
-Gemini 4 Neon, using high reasoning, was used to implement and perform the experimental analysis. GPT 6 Astra was used to audit all reported results through code review, artifact checks, statistical recomputation, and reporting review. These model names and roles are author-reported. The author directed the study, reviewed outputs, made iterative changes, and retains responsibility for the final work. AI systems are tools, not authors; auditing does not imply independent repetition of all inference runs.
+I used **Gemini 4 Neon**, with high reasoning, to help implement the experiments and perform the analysis. **GPT 6 Astra** audited all reported results through code review, checks of saved outputs, statistical recomputation and review of the claims. Those audits did not independently rerun every model evaluation. I directed the research, reviewed the outputs, made changes along the way and remain responsible for the work.
 
----
+If you use this work, please cite the [manuscript](paper/manuscript.md) and the repository commit you used. The paper is a draft; its [LaTeX source](paper/main.tex) has not been compiled as part of the release review.
 
-## 10. Citation and License
-
-Please cite the author's accompanying [manuscript](paper/manuscript.md), including the repository commit used. No arXiv identifier or DOI is claimed here.
-
-Original project code and author-owned accompanying material are available under the [MIT license](LICENSE). Third-party benchmark content, quoted material, and model weights are excluded from that grant and retain their upstream terms. [DATASETS.md](DATASETS.md) records attribution, transformations, license sources, and unresolved upstream metadata. Model weights are downloaded separately and excluded from Git.
+Original code and author-owned material are available under the [MIT license](LICENSE). Datasets and model weights retain their upstream terms; see [DATASETS.md](DATASETS.md). OpenBookQA question text is excluded from Git while its redistribution terms remain unresolved. The saved-result checks work without it, and the inference instructions explain how to obtain it locally.
