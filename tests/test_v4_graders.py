@@ -95,6 +95,38 @@ class V4GraderTests(unittest.TestCase):
         self.assertEqual(empty["ok"], 0)
         self.assertFalse(empty["has_final_answer"])
 
+    def test_mc_letter_grader_gpqa_and_mmlu_pro(self):
+        from v4_graders import build_benchmark_user_prompt, grade_item
+
+        gpqa_it = {
+            "question": "Which particle is a lepton?",
+            "options": ["Proton", "Neutron", "Electron", "Pion"],
+            "answer_letter": "C",
+        }
+        p = build_benchmark_user_prompt("gpqa_diamond", gpqa_it)
+        self.assertIn("A. Proton", p)
+        self.assertIn("D. Pion", p)
+        self.assertEqual(grade_item("gpqa_diamond", gpqa_it, "Therefore the answer is \\boxed{C}.")["ok"], 1)
+        self.assertEqual(grade_item("gpqa_diamond", gpqa_it, "Result: \\boxed{\\text{C}}")["ok"], 1)
+        self.assertEqual(grade_item("gpqa_diamond", gpqa_it, "The final answer is (C).")["ok"], 1)
+        self.assertEqual(grade_item("gpqa_diamond", gpqa_it, "Therefore \\boxed{A}.")["ok"], 0)
+        # Invalid letter E for 4-choice GPQA must not extract
+        bad_e = grade_item("gpqa_diamond", gpqa_it, "Therefore \\boxed{E}.")
+        self.assertEqual(bad_e["ok"], 0)
+        self.assertFalse(bad_e["has_final_answer"])
+        # Empty / unclosed thinking fails cleanly
+        emp = grade_item("gpqa_diamond", gpqa_it, "")
+        self.assertEqual(emp["ok"], 0)
+        self.assertFalse(emp["has_final_answer"])
+
+        mmlu_it = {
+            "question": "What is 3+4?",
+            "options": [str(i) for i in range(10)],
+            "answer_letter": "H",
+        }
+        self.assertEqual(grade_item("mmlu_pro_v4", mmlu_it, "Step 1...\n\\boxed{H}")["ok"], 1)
+        self.assertEqual(grade_item("mmlu_pro_v4", mmlu_it, "Answer: **H**")["ok"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

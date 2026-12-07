@@ -20,6 +20,8 @@ GRADER_VERSIONS = {
     "math500": "math_verify-0.9.0",
     "ifeval": "google-research-ifeval-apache2",
     "humaneval_plus": "evalplus-0.3.1",
+    "mmlu_pro_v4": "mc_letter_strict-1.0",
+    "gpqa_diamond": "mc_letter_strict-1.0",
 }
 
 
@@ -34,6 +36,14 @@ def build_benchmark_user_prompt(benchmark: str, item: dict) -> str:
         return (
             "Complete the following Python function. Return only valid Python code inside a ```python``` code block.\n\n"
             f"```python\n{item['prompt']}```"
+        )
+    if benchmark in ("mmlu_pro_v4", "gpqa_diamond"):
+        letters = "ABCDEFGHIJ"[: len(item["options"])]
+        opts_txt = "\n".join(f"{l}. {o}" for l, o in zip(letters, item["options"]))
+        return (
+            f"{item['question'].strip()}\n\n"
+            f"Options:\n{opts_txt}\n\n"
+            f"Put your final answer letter ({letters[0]}-{letters[-1]}) within \\boxed{{}}."
         )
     raise ValueError(f"Unknown benchmark: {benchmark}")
 
@@ -409,6 +419,94 @@ def grade_humaneval_plus(item: dict, final_text: str) -> dict:
     }
 
 
+def _clean_boxed_letter(raw_box: str, valid_letters: str) -> str | None:
+    s = raw_box.strip()
+    # Unwrap common LaTeX wrappers like \text{A}, \mathrm{B}, \mathbf{C}
+    for _ in range(3):
+        m = re.fullmatch(r"\\(?:text|textbf|mathrm|mathbf|rm|bf)\s*\{(.+)\}", s)
+        if not m:
+            break
+        s = m.group(1).strip()
+    s = s.strip("$*`()[] \t\r\n.")
+    if len(s) == 1 and s.upper() in valid_letters:
+        return s.upper()
+    m_lead = re.match(rf"^([{valid_letters}])(?:\.|\)|:|\s|$)", s)
+    if m_lead:
+        return m_lead.group(1)
+    return None
+
+
+def grade_mc_letter(item: dict, final_text: str, benchmark: str) -> dict:
+    """Strict, deterministic multiple-choice option-letter grader for MMLU-Pro and GPQA Diamond."""
+    valid_letters = "ABCDEFGHIJ"[: len(item["options"])]
+    gold = str(item["answer_letter"]).strip().upper()
+    if not final_text or not final_text.strip():
+        return {
+            "ok": 0,
+            "has_final_answer": False,
+            "extracted_answer": None,
+            "gold_answer": gold,
+            "extraction_method": "empty",
+            "grader_version": GRADER_VERSIONS[benchmark],
+        }
+
+    # 1. Primary: last \boxed{...}
+    boxed = extract_last_boxed(final_text)
+    if boxed is not None:
+        letter = _clean_boxed_letter(boxed, valid_letters)
+        if letter is not None:
+            return {
+                "ok": int(letter == gold),
+                "has_final_answer": True,
+                "extracted_answer": letter,
+                "gold_answer": gold,
+                "extraction_method": "boxed",
+                "grader_version": GRADER_VERSIONS[benchmark],
+            }
+
+    # 2. Fallback: explicit "final answer is X" / "answer: (X)" statement (last match)
+    pat = re.compile(
+        rf"(?:final\s+answer|the\s+correct\s+answer|correct\s+answer|the\s+answer|answer)\s*(?:is|:)\s*"
+        rf"(?:option\s*)?(?:\*\*|\$|\\\(|\()?\s*([{valid_letters}])(?:\*\*|\$|\\\)|\)|\.|\b)",
+        re.IGNORECASE,
+    )
+    matches = list(pat.finditer(final_text))
+    if matches:
+        letter = matches[-1].group(1).upper()
+        return {
+            "ok": int(letter == gold),
+            "has_final_answer": True,
+            "extracted_answer": letter,
+            "gold_answer": gold,
+            "extraction_method": "answer_phrase",
+            "grader_version": GRADER_VERSIONS[benchmark],
+        }
+
+    # 3. Fallback: standalone final non-empty line with solely an option letter
+    non_empty = [ln.strip() for ln in final_text.splitlines() if ln.strip()]
+    if non_empty:
+        m_last = re.fullmatch(rf"(?:\*\*|\()?\s*([{valid_letters}])\s*(?:\)|\*\*|\.)?", non_empty[-1])
+        if m_last:
+            letter = m_last.group(1).upper()
+            return {
+                "ok": int(letter == gold),
+                "has_final_answer": True,
+                "extracted_answer": letter,
+                "gold_answer": gold,
+                "extraction_method": "final_line",
+                "grader_version": GRADER_VERSIONS[benchmark],
+            }
+
+    return {
+        "ok": 0,
+        "has_final_answer": False,
+        "extracted_answer": None,
+        "gold_answer": gold,
+        "extraction_method": "none",
+        "grader_version": GRADER_VERSIONS[benchmark],
+    }
+
+
 def grade_item(benchmark: str, item: dict, final_text: str) -> dict:
     if benchmark == "math500":
         return grade_math500(item, final_text)
@@ -416,4 +514,6 @@ def grade_item(benchmark: str, item: dict, final_text: str) -> dict:
         return grade_ifeval(item, final_text)
     if benchmark == "humaneval_plus":
         return grade_humaneval_plus(item, final_text)
+    if benchmark in ("mmlu_pro_v4", "gpqa_diamond"):
+        return grade_mc_letter(item, final_text, benchmark)
     raise ValueError(f"Unknown benchmark: {benchmark}")

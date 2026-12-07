@@ -397,9 +397,34 @@ def run_single_checkpoint_worker(args):
         edit_meta = None
         serve_dir = inst_dir
 
-    bench_limits = {"math500": args.math_n, "ifeval": args.ifeval_n, "humaneval_plus": args.humaneval_n}
-    cap_off = {"math500": args.cap_off_math, "ifeval": args.cap_off_ifeval, "humaneval_plus": args.cap_off_humaneval}
-    cap_on = {"math500": args.cap_on_math, "ifeval": args.cap_on_ifeval, "humaneval_plus": args.cap_on_humaneval}
+    active_benchmarks = tuple(args.benchmarks)
+    bench_limits = {
+        "math500": args.math_n,
+        "ifeval": args.ifeval_n,
+        "humaneval_plus": args.humaneval_n,
+        "mmlu_pro_v4": args.mmlu_pro_n,
+        "gpqa_diamond": args.gpqa_n,
+    }
+    cap_off = {
+        b: {
+            "math500": args.cap_off_math,
+            "ifeval": args.cap_off_ifeval,
+            "humaneval_plus": args.cap_off_humaneval,
+            "mmlu_pro_v4": args.cap_off_mmlu_pro,
+            "gpqa_diamond": args.cap_off_gpqa,
+        }[b]
+        for b in active_benchmarks
+    }
+    cap_on = {
+        b: {
+            "math500": args.cap_on_math,
+            "ifeval": args.cap_on_ifeval,
+            "humaneval_plus": args.cap_on_humaneval,
+            "mmlu_pro_v4": args.cap_on_mmlu_pro,
+            "gpqa_diamond": args.cap_on_gpqa,
+        }[b]
+        for b in active_benchmarks
+    }
     decoding_base = {
         "temperature": args.temperature,
         "top_p": args.top_p,
@@ -410,7 +435,7 @@ def run_single_checkpoint_worker(args):
     }
 
     bench_items, bench_file_sha, bench_item_ids = {}, {}, {}
-    for b in BENCHMARKS:
+    for b in active_benchmarks:
         lim = bench_limits[b]
         items, fsha = _load_split_items(args.split, b, lim if lim > 0 else None)
         bench_items[b] = items
@@ -529,11 +554,11 @@ def run_single_checkpoint_worker(args):
             b_hash = _binding_hash(binding_obj)
             cached = _load_verified_cache(jsonl_path, b_hash)
             reused_cnt = 0
-            records_by_bench = {b: [] for b in BENCHMARKS}
+            records_by_bench = {b: [] for b in active_benchmarks}
 
             print(f"\n  [{size_label} | {ckpt_label} | think={mode_lbl} | seed={seed}] (cached={len(cached)})", flush=True)
             with open(jsonl_path, "a") as jf:
-                for b in BENCHMARKS:
+                for b in active_benchmarks:
                     items = bench_items[b]
                     dec = dict(decoding_base)
                     dec["seed"] = seed
@@ -641,7 +666,7 @@ def run_single_checkpoint_worker(args):
                     )
 
             cond_stats = {}
-            for b in BENCHMARKS:
+            for b in active_benchmarks:
                 recs = records_by_bench[b]
                 n = len(recs)
                 toks = [r["n_tokens"] for r in recs]
@@ -711,17 +736,24 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", choices=["pilot", "final"], default="final")
     ap.add_argument("--sizes", nargs="+", default=["0.8B", "2B", "4B", "9B"])
+    ap.add_argument("--benchmarks", nargs="+", default=["math500", "ifeval", "humaneval_plus"])
     ap.add_argument("--models-root", default="/workspace/models")
     ap.add_argument("--out-dir", default=os.path.join(WSP_DIR, "results", "v4_thinking", "option_a_h100"))
     ap.add_argument("--math-n", type=int, default=480)
     ap.add_argument("--ifeval-n", type=int, default=521)
     ap.add_argument("--humaneval-n", type=int, default=150)
+    ap.add_argument("--mmlu-pro-n", type=int, default=500)
+    ap.add_argument("--gpqa-n", type=int, default=198)
     ap.add_argument("--cap-off-math", type=int, default=32768)
     ap.add_argument("--cap-off-ifeval", type=int, default=32768)
     ap.add_argument("--cap-off-humaneval", type=int, default=32768)
+    ap.add_argument("--cap-off-mmlu-pro", type=int, default=32768)
+    ap.add_argument("--cap-off-gpqa", type=int, default=32768)
     ap.add_argument("--cap-on-math", type=int, default=32768)
     ap.add_argument("--cap-on-ifeval", type=int, default=32768)
     ap.add_argument("--cap-on-humaneval", type=int, default=32768)
+    ap.add_argument("--cap-on-mmlu-pro", type=int, default=32768)
+    ap.add_argument("--cap-on-gpqa", type=int, default=32768)
     ap.add_argument("--max-model-len", type=int, default=36864)
     ap.add_argument("--gpu-mem-util", type=float, default=0.90)
     ap.add_argument("--max-num-seqs", type=int, default=None)
@@ -763,17 +795,24 @@ def main():
                 "-u",
                 os.path.abspath(__file__),
                 "--split", args.split,
+                "--benchmarks", *args.benchmarks,
                 "--models-root", args.models_root,
                 "--out-dir", args.out_dir,
                 "--math-n", str(args.math_n),
                 "--ifeval-n", str(args.ifeval_n),
                 "--humaneval-n", str(args.humaneval_n),
+                "--mmlu-pro-n", str(args.mmlu_pro_n),
+                "--gpqa-n", str(args.gpqa_n),
                 "--cap-off-math", str(args.cap_off_math),
                 "--cap-off-ifeval", str(args.cap_off_ifeval),
                 "--cap-off-humaneval", str(args.cap_off_humaneval),
+                "--cap-off-mmlu-pro", str(args.cap_off_mmlu_pro),
+                "--cap-off-gpqa", str(args.cap_off_gpqa),
                 "--cap-on-math", str(args.cap_on_math),
                 "--cap-on-ifeval", str(args.cap_on_ifeval),
                 "--cap-on-humaneval", str(args.cap_on_humaneval),
+                "--cap-on-mmlu-pro", str(args.cap_on_mmlu_pro),
+                "--cap-on-gpqa", str(args.cap_on_gpqa),
                 "--max-model-len", str(args.max_model_len),
                 "--gpu-mem-util", str(args.gpu_mem_util),
                 "--chunk-size", str(args.chunk_size),
