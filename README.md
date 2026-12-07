@@ -169,7 +169,31 @@ Because Stages 1–3 evaluated completion scoring and non-thinking chat, a prere
    - **Loop/truncation rescue & token compression on MATH-500 and IFEval:** On jointly clean MATH-500 items (where neither model hits 32K), accuracy is already `98.8–100.0%` at every size; virtually all of the `+11.25 pp` (`0.8B`) and `+12.08 pp` (`2B`) MATH-500 gains come from rescuing derivations from 32K unclosed-thinking loops (`391 → 327` and `174 → 111` cutoffs). At `4B` and `9B` (already near 96–98% ceiling), the edit preserves accuracy while cutting mean thinking tokens by **`16.4–17.6%`** on MATH-500 and **`16.5–17.1%`** on IFEval.
    - **Clean-termination coding gains on HumanEval+:** With `thinking=on`, `tv_asym` improves Pass@1 at every size (`+8.67, +4.00, +5.33, +5.33 pp`, reaching **`90.7%`** at `9B` with **`-15.8%`** fewer tokens), including `4B` and `9B` where **both models have `0/150` 32K cutoffs**—so those coding gains are not driven by truncation or loop suppression. *(Individually, single-size HumanEval+ cells at `n=150` do not survive the 24-test Holm family and should be read as consistent cross-size suggestive evidence rather than standalone Holm-significant cells.)*
 3. **Official IFEval non-inferiority (`−4.0 pp` margin):** Six of eight `(size × mode)` cells establish strict non-inferiority (`0.8B`, `4B`, `9B` in both `off` and `on`; `9B` reaches `91.9%` strict / `94.6%` loose with cutoffs halved `9 → 4`), while `2B` (`off`: `[−4.22, +3.45]`; `on`: `[−5.37, +1.92]`) crosses `−4.0 pp` and is reported as **inconclusive**.
-4. **Limitations of `v4_thinking`:** Single sampling seed (`seed=42`); continuous batching in `vLLM 0.34.0` BF16 on A100-80GB (0.8B greedy `bs=1` vs. batched parity check saved in [h100_vllm_batch_parity_0.8B.json](results/v4_thinking/option_a_h100/h100_vllm_batch_parity_0.8B.json): `8/10` grade match); raw >500 MB JSONL generation logs are retained locally and excluded from Git while full structured summaries, manifests, and protocols are committed.
+4. **Limitations of Part 1:** Single sampling seed (`seed=42`); continuous batching in `vLLM 0.34.0` BF16 on A100-80GB (0.8B greedy `bs=1` vs. batched parity check saved in [h100_vllm_batch_parity_0.8B.json](results/v4_thinking/option_a_h100/h100_vllm_batch_parity_0.8B.json): `8/10` grade match); raw >500 MB JSONL generation logs are retained locally and excluded from Git while full structured summaries, manifests, and protocols are committed.
+
+### Stage 4 Part 2 (`v4_thinking` Extension): Non-Saturated Reasoning (Fresh MMLU-Pro + GPQA Diamond)
+
+Because `4B` (`95.6%`) and `9B` (`97.3%`) operated near ceiling on MATH-500, a second preregistered extension ([PROTOCOL_PART2.md](results/v4_thinking/PROTOCOL_PART2.md), committed at `2d3165d` prior to inference) evaluated the **exact same frozen edit** under the identical 2 × 2 design and `32,768`-token budget on two strictly non-saturated reasoning benchmarks (**`698` items/size = `11,168` additional generations; `29,584` total Stage 4 generations across all 5 benchmarks**):
+
+- **MMLU-Pro Fresh (`n = 500`):** stratified across all 14 academic disciplines, excluding all `1,684` prior project MMLU-Pro items (`0` overlap).
+- **GPQA Diamond (`n = 198`):** all 198 PhD-level science questions (`Biology: 19, Chemistry: 93, Physics: 86`), deterministic option shuffle (`seed=20261206`; local question text excluded from Git per anti-contamination policy, item IDs and SHA256s locked in [part2_manifest.json](results/v4_thinking/part2_manifest.json)).
+
+![v4_thinking Part 2 non-saturated reasoning and combined 5-benchmark synthesis](figures/fig7_v4_part2_reasoning.png)
+
+| Size | MMLU-Pro Fresh (`n=500`) `off` / **`on`** | GPQA Diamond (`n=198`) `off` / **`on`** | Combined 5-Bench Eq-Wt `off` / **`on`** [95% CI] | Combined 5-Bench `interaction` [95% CI] |
+| :--- | :---: | :---: | :---: | :---: |
+| **0.8B** | `+2.60` / `+5.80` pp | `-0.51` / `+6.06` pp | `+0.44` / **`+7.12`** `[+4.97, +9.36]` pp | **`+6.68`** `[+3.50, +9.96]` pp |
+| **2B** | `+0.80` / **`+6.20*`** pp | `+1.01` / **`+11.62*`** pp | `+0.04` / **`+6.43`** `[+3.98, +8.92]` pp | **`+6.40`** `[+2.99, +9.85]` pp |
+| **4B** | `-1.00` / `-0.80` pp | `-3.54` / `+1.52` pp | `-1.30` / **`+1.38`** `[-0.38, +3.20]` pp | **`+2.68`** `[+0.01, +5.37]` pp |
+| **9B** | `+0.40` / `-1.80` pp | `-6.57` / `+4.55` pp | `-1.68` / **`+1.80`** `[+0.14, +3.55]` pp | **`+3.49`** `[+0.99, +6.06]` pp |
+
+*\*Survives the prespecified 16-test Part 2 Holm-Bonferroni correction family (`2B` MMLU-Pro `p_holm = 0.029`; `2B` GPQA Diamond `p_holm = 0.0019`; `0.8B` MMLU-Pro is borderline at `p_holm = 0.059`). Part 1's 24-test family remains unaltered. Full paired CIs, decompositions, and domain splits are in [V4_PART2_SUMMARY.md](results/v4_thinking/V4_PART2_SUMMARY.md).*
+
+**What Part 2 adds to the Stage 4 picture:**
+1. **Negative scaling slope confirmed without ceiling artifacts:** Even with `20–38 pp` of headroom at `4B`/`9B`, MMLU-Pro Fresh `thinking=on` gains attenuate sharply from `+5.80 / +6.20 pp` (`0.8B`/`2B`) to `-0.80 / -1.80 pp` (`4B`/`9B`; slope **`−8.41 pp / 10×`**, `[−12.63, −4.15]`). Across all 5 Stage 4 benchmarks (`29,584` gens), the combined equal-weight `thinking=on` composite stays positive at every size (`+7.12 → +6.43 → +1.38 → +1.80 pp`, with strictly positive mode interaction at all 4 sizes) while declining at **`−5.96 pp / 10×`** (`[−8.55, −3.38]`; item-weighted **`−6.82 pp / 10×`**, `[−9.02, −4.63]`).
+2. **GPQA Diamond triggers 32K thinking loops even at `9B` — and `tv_asym` rescues them at every scale:** Baseline `9B` hits the 32,768-token cap on `49/198 (24.7%)` GPQA Diamond items (`44/93` in Chemistry), dropping accuracy from `78.3%` (`off`) to `66.2%` (`on`). `tv_asym` delivers positive `thinking=on` gains at all four sizes (`+6.06, +11.62, +1.52, +4.55 pp`) and a **`+11.11 pp` mode interaction at `9B`** (`95% CI [+3.03, +19.19]`, `p_raw = 0.010`), cutting `9B` cutoffs `49 → 33` (`unclosed <think>` `46 → 25`, `-46%`) and Chemistry cutoffs `44 → 28` (`+9.7 pp` Chemistry accuracy) while using **`13.6%` fewer tokens**.
+3. **Clear `thinking=off` vs. `thinking=on` mechanism trade-off:** Scaling down MLP (`0.75`) and DeltaNet (`0.80`) trims direct factual recall without thinking at larger scale (`GPQA off`: `-3.54 pp` at `4B`, `-6.57 pp` at `9B`; `9B` MMLU-Pro Non-STEM `on`: `-4.6 pp` vs. STEM `+0.3 pp`), while consistently compressing thinking traces (`−12%` to `−25%` tokens across `0.8B–9B`) and rescuing long-chain reasoning loops whenever tasks are hard enough to trigger them.
+4. **Part 2 hardware split:** `0.8B` (both checkpoints) and `2B | instruct` ran on `NVIDIA H100 NVL`; `2B | tv_asym`, `4B` (both), and `9B` (both) ran on `NVIDIA A100-SXM4-80GB` under bit-for-bit identical software (`vLLM 0.34.0`, `PyTorch 2.14.0+cu130`, `Transformers 5.22.2`, native BF16, identical protocol binding hashes). Thus `0.8B`, `4B`, and `9B` are strictly same-GPU paired, while `2B` compares across two BF16 datacenter GPUs.
 
 ## How much can we conclude?
 
@@ -203,8 +227,9 @@ Some early experiments lack full generated answers. Later artifacts are more det
 | [Paper](paper/manuscript.md) | Methods, results and interpretation |
 | [Earlier evaluation](results/v2_uniform/SCALING_SUMMARY.md) | The uniform edit search, batching checks and comparisons |
 | [Fresh evaluation](results/v3_preregistered/FRESH_CONFIRMATION_SUMMARY.md) | Results on the additional questions and passages |
-| [Thinking-mode study (`v4_thinking`)](results/v4_thinking/V4_THINKING_SUMMARY.md) | Preregistered 2×2 thinking off vs. on results across MATH-500, Official IFEval, and HumanEval+ (`18,416` gens) |
-| [Thinking-mode protocol](results/v4_thinking/PROTOCOL.md) | Locked pre-run protocol & Option A manifest hashes |
+| [Thinking-mode study — Part 1 (`v4_thinking`)](results/v4_thinking/V4_THINKING_SUMMARY.md) | Preregistered 2×2 thinking off vs. on results across MATH-500, Official IFEval, and HumanEval+ (`18,416` gens) |
+| [Thinking-mode study — Part 2 & 5-Bench Synthesis](results/v4_thinking/V4_PART2_SUMMARY.md) | Non-saturated Fresh MMLU-Pro + GPQA Diamond (`11,168` gens) & combined 5-benchmark synthesis (`29,584` gens) |
+| [Thinking-mode protocols](results/v4_thinking/PROTOCOL.md) | Locked pre-run protocols ([Part 1](results/v4_thinking/PROTOCOL.md), [Part 2](results/v4_thinking/PROTOCOL_PART2.md)) & manifest hashes |
 | [Reproducibility notes](REPRODUCIBILITY.md) | Checks performed and remaining limitations |
 | [Dataset notices](DATASETS.md) | Data sources, attribution and licensing |
 

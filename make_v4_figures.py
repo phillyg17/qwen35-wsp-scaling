@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 
 ROOT = Path(__file__).resolve().parent
 SUMMARY_PATH = ROOT / "results" / "v4_thinking" / "V4_THINKING_SUMMARY.json"
+PART2_SUMMARY_PATH = ROOT / "results" / "v4_thinking" / "V4_PART2_SUMMARY.json"
 FIG_DIR = ROOT / "figures"
 
 SIZES = ["0.8B", "2B", "4B", "9B"]
@@ -194,12 +195,167 @@ def make_fig6(res: dict):
     plt.close(fig)
 
 
+def make_fig7(res: dict):
+    """Fig 7: Part 2 Non-Saturated Reasoning (MMLU-Pro Fresh, GPQA Diamond),
+    Combined 5-Benchmark Composite (29,584 gens), and 32K Cutoff / Token Efficiency."""
+    fig, axes = plt.subplots(2, 2, figsize=(12.8, 8.4), dpi=300)
+    by_sb = {(c["size"], c["benchmark"]): c for c in res["cells"]}
+
+    c_off = "#64748b"   # Slate gray for thinking=off
+    c_on = "#2563eb"    # Royal blue for thinking=on
+    c_comp = "#0f766e"  # Teal for 5-benchmark composite
+
+    x_off = X_VALS * 0.94
+    x_on = X_VALS * 1.06
+
+    # Panels (a) and (b): MMLU-Pro Fresh and GPQA Diamond
+    p2_panels = [
+        (axes[0, 0], "mmlu_pro_v4", "(a) MMLU-Pro Fresh (n=500, Non-Saturated)", (-7.0, 14.5)),
+        (axes[0, 1], "gpqa_diamond", "(b) GPQA Diamond (n=198, PhD Science)", (-15.0, 22.5)),
+    ]
+    for ax, b, title, ylim in p2_panels:
+        y_off, lo_off, hi_off = [], [], []
+        y_on, lo_on, hi_on = [], [], []
+        stars_on = []
+        for sz in SIZES:
+            c = by_sb[(sz, b)]
+            go = c["edit_gain_off"]
+            gn = c["edit_gain_on"]
+            y_off.append(go["diff_pp"])
+            lo_off.append(go["diff_pp"] - go["boot_ci95_pp"][0])
+            hi_off.append(go["boot_ci95_pp"][1] - go["diff_pp"])
+            y_on.append(gn["diff_pp"])
+            lo_on.append(gn["diff_pp"] - gn["boot_ci95_pp"][0])
+            hi_on.append(gn["boot_ci95_pp"][1] - gn["diff_pp"])
+            stars_on.append(gn["sig_holm_05"])
+
+        ax.axhline(0.0, color="#94a3b8", lw=1.0, ls="--", zorder=1)
+        ax.errorbar(
+            x_off, y_off, yerr=[lo_off, hi_off],
+            fmt="o--", color=c_off, capsize=3.5, lw=1.7, ms=5.8, label="Thinking OFF", zorder=3,
+        )
+        ax.errorbar(
+            x_on, y_on, yerr=[lo_on, hi_on],
+            fmt="s-", color=c_on, capsize=3.5, lw=2.1, ms=6.2, label="Thinking ON", zorder=4,
+        )
+        for x, y, hi, star in zip(x_on, y_on, hi_on, stars_on):
+            if star:
+                ax.text(x, y + hi + 0.7, "*", color=c_on, ha="center", va="bottom", fontsize=14, fontweight="bold")
+
+        sl = res["part2_scaling_slopes"]["on"]["per_benchmark"][b]
+        ax.text(
+            0.97, 0.96,
+            f"ON slope: {sl['slope_pp_per_10x']:+.2f} pp/10×\n95% CI [{sl['boot_ci95_pp_per_10x'][0]:+.2f}, {sl['boot_ci95_pp_per_10x'][1]:+.2f}]",
+            transform=ax.transAxes, va="top", ha="right", fontsize=8.3,
+            bbox=dict(boxstyle="round,pad=0.32", fc="#eff6ff", ec=c_on, alpha=0.92),
+        )
+
+        ax.set_xscale("log")
+        ax.set_xticks(X_VALS)
+        ax.set_xticklabels(SIZES)
+        ax.set_xlim(0.62, 11.5)
+        ax.set_ylim(*ylim)
+        ax.set_title(title)
+        ax.set_xlabel("Model Size (Parameters)")
+        ax.set_ylabel("Paired Edit Gain (tv_asym − Instruct, pp)")
+        ax.grid(axis="y", alpha=0.22)
+
+    # Panel (c): Combined 5-Benchmark Equal-Weight Composite
+    ax = axes[1, 0]
+    y_off, lo_off, hi_off = [], [], []
+    y_on, lo_on, hi_on = [], [], []
+    for sz in SIZES:
+        co = res["combined_5bench_composites_by_size"][sz]
+        v_off, ci_off = co["off"]["equal_weight_pp"], co["off"]["equal_weight_ci95_pp"]
+        v_on, ci_on = co["on"]["equal_weight_pp"], co["on"]["equal_weight_ci95_pp"]
+        y_off.append(v_off)
+        lo_off.append(v_off - ci_off[0])
+        hi_off.append(ci_off[1] - v_off)
+        y_on.append(v_on)
+        lo_on.append(v_on - ci_on[0])
+        hi_on.append(ci_on[1] - v_on)
+
+    ax.axhline(0.0, color="#94a3b8", lw=1.0, ls="--", zorder=1)
+    ax.errorbar(
+        x_off, y_off, yerr=[lo_off, hi_off],
+        fmt="o--", color=c_off, capsize=3.5, lw=1.7, ms=5.8, label="Thinking OFF", zorder=3,
+    )
+    ax.errorbar(
+        x_on, y_on, yerr=[lo_on, hi_on],
+        fmt="s-", color=c_comp, capsize=3.5, lw=2.2, ms=6.4, label="Thinking ON (5-Bench Eq-Wt)", zorder=4,
+    )
+    sl5 = res["combined_5bench_scaling_slopes"]["on"]["composite_equal_benchmark_weight"]
+    ax.text(
+        0.97, 0.96,
+        f"ON slope: {sl5['slope_pp_per_10x']:+.2f} pp/10×\n95% CI [{sl5['boot_ci95_pp_per_10x'][0]:+.2f}, {sl5['boot_ci95_pp_per_10x'][1]:+.2f}]",
+        transform=ax.transAxes, va="top", ha="right", fontsize=8.3,
+        bbox=dict(boxstyle="round,pad=0.32", fc="#f0fdfa", ec=c_comp, alpha=0.92),
+    )
+    ax.set_xscale("log")
+    ax.set_xticks(X_VALS)
+    ax.set_xticklabels(SIZES)
+    ax.set_xlim(0.62, 11.5)
+    ax.set_ylim(-4.8, 11.5)
+    ax.set_title("(c) Combined 5-Benchmark Composite (1,849 items/size)")
+    ax.set_xlabel("Model Size (Parameters)")
+    ax.set_ylabel("Equal-Weight Paired Gain (pp)")
+    ax.legend(loc="lower left", fontsize=8.5)
+    ax.grid(axis="y", alpha=0.22)
+
+    # Panel (d): Part 2 32K Cutoff Rate Reduction (Thinking ON) + Token %Δ annotations
+    ax = axes[1, 1]
+    x = np.arange(len(SIZES))
+    w = 0.20
+    m_inst = [by_sb[(sz, "mmlu_pro_v4")]["telemetry"]["instruct_on"]["hit_cap_rate"] * 100.0 for sz in SIZES]
+    m_edit = [by_sb[(sz, "mmlu_pro_v4")]["telemetry"]["edited_on"]["hit_cap_rate"] * 100.0 for sz in SIZES]
+    g_inst = [by_sb[(sz, "gpqa_diamond")]["telemetry"]["instruct_on"]["hit_cap_rate"] * 100.0 for sz in SIZES]
+    g_edit = [by_sb[(sz, "gpqa_diamond")]["telemetry"]["edited_on"]["hit_cap_rate"] * 100.0 for sz in SIZES]
+    m_tok = [by_sb[(sz, "mmlu_pro_v4")]["thinking_token_change_on"]["pct_change"] for sz in SIZES]
+    g_tok = [by_sb[(sz, "gpqa_diamond")]["thinking_token_change_on"]["pct_change"] for sz in SIZES]
+
+    ax.bar(x - 1.5 * w, m_inst, width=w, color="#93c5fd", edgecolor="#1e40af", label="MMLU-Pro Instruct")
+    ax.bar(x - 0.5 * w, m_edit, width=w, color="#2563eb", edgecolor="#1e3a8a", label="MMLU-Pro tv_asym")
+    ax.bar(x + 0.5 * w, g_inst, width=w, color="#fcd34d", edgecolor="#92400e", label="GPQA Instruct")
+    ax.bar(x + 1.5 * w, g_edit, width=w, color="#d97706", edgecolor="#78350f", label="GPQA tv_asym")
+
+    for i in range(len(SIZES)):
+        ax.text(x[i] - 1.25 * w, max(m_inst[i], m_edit[i]) + 1.6, f"{m_tok[i]:+.0f}% tok",
+                ha="center", va="bottom", fontsize=7.2, color="#1e3a8a", fontweight="bold")
+        ax.text(x[i] + 1.05 * w, max(g_inst[i], g_edit[i]) + 1.6, f"{g_tok[i]:+.0f}% tok",
+                ha="center", va="bottom", fontsize=7.2, color="#92400e", fontweight="bold")
+
+    ax.set_xticks(x)
+    ax.set_xticklabels(SIZES)
+    ax.set_ylim(0, 92)
+    ax.set_ylabel("32,768-Token Cutoff Rate (%)")
+    ax.set_xlabel("Model Size (Parameters)")
+    ax.set_title("(d) Part 2 32K Cutoff Reduction & Token Savings (Thinking ON)")
+    ax.legend(loc="upper right", fontsize=8.2)
+    ax.grid(axis="y", alpha=0.22)
+
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.015), fontsize=9.8)
+    fig.suptitle(
+        "v4_thinking Part 2 & Full 5-Benchmark Synthesis (29,584 Gens, 32K Standard)",
+        y=1.055, fontsize=12.5, fontweight="bold",
+    )
+    fig.tight_layout()
+    for ext in ("pdf", "png"):
+        fig.savefig(FIG_DIR / f"fig7_v4_part2_reasoning.{ext}", bbox_inches="tight")
+    plt.close(fig)
+
+
 def main():
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     res = json.loads(SUMMARY_PATH.read_text())
     make_fig5(res)
     make_fig6(res)
-    print("Generated figures/fig5_v4_thinking_interaction.{pdf,png} and fig6_v4_thinking_efficiency.{pdf,png}")
+    if PART2_SUMMARY_PATH.exists():
+        res_p2 = json.loads(PART2_SUMMARY_PATH.read_text())
+        make_fig7(res_p2)
+        print("Generated figures/fig5, fig6, and fig7_v4_part2_reasoning.{pdf,png}")
+    else:
+        print("Generated figures/fig5_v4_thinking_interaction.{pdf,png} and fig6_v4_thinking_efficiency.{pdf,png}")
 
 
 if __name__ == "__main__":

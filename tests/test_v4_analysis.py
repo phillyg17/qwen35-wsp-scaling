@@ -47,6 +47,26 @@ class V4AnalysisTests(unittest.TestCase):
         y = 2.5 * x - 1.0
         self.assertAlmostEqual(ols_slope(x, y), 2.5, places=8)
 
+    def test_part2_summary_integrity_and_no_text_leak(self):
+        import json
+        from pathlib import Path
+        root = Path(__file__).resolve().parent.parent
+        p = root / "results" / "v4_thinking" / "V4_PART2_SUMMARY.json"
+        if not p.exists():
+            self.skipTest("V4_PART2_SUMMARY.json not present")
+        raw = p.read_text()
+        obj = json.loads(raw)
+        self.assertEqual(obj["part2_total_generations"], 11168)
+        self.assertEqual(obj["combined_5bench_total_generations"], 29584)
+        self.assertEqual(len(obj["cells"]), 8)
+        for c in obj["cells"]:
+            self.assertIn("p_holm_16", c["edit_gain_on"])
+            self.assertIn("p_holm_16", c["mode_interaction"])
+        # Ensure zero question/prompt/raw generation fields appear in committed summary JSON
+        self.assertNotIn("rendered_prompt", raw)
+        self.assertNotIn("raw_generation", raw)
+        self.assertNotIn("question", raw)
+
 
 if __name__ == "__main__":
     unittest.main()
