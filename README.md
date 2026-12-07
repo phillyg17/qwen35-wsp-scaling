@@ -142,6 +142,35 @@ The added evidence here is a four-size comparison of one reproducible recipe, ex
 
 This is a complementary study, not a direct replication or a comparison of which editing agent is better. Its 0/32 result for the tested single-model edits does not rule out the targeted interventions in Hu et al., and the gain sizes cannot be compared directly across different tasks and decoding settings. The task-vector operation also builds on earlier work; the contribution is the evaluation of how this recipe behaves across sizes.
 
+## Stage 4 (`v4_thinking`): Does the frozen edit help when thinking is enabled?
+
+Because Stages 1–3 evaluated completion scoring and non-thinking chat, a preregistered follow-up ([PROTOCOL.md](results/v4_thinking/PROTOCOL.md), committed on GitHub at `9017111` prior to Option A inference) tested the **exact same frozen edit** (`tv_asym_fa1.10_mlp0.75_dn0.80`, zero search) under a **2 × 2 factorial design** (`Instruct` vs. `tv_asym` × `enable_thinking=False` vs. `True`) across all four sizes (`0.8B`, `2B`, `4B`, `9B`) on **100% of three disjoint generative benchmarks (`1,151` items/size = `18,416` total generations)** with a uniform **`32,768`-token budget** (`vLLM 0.34.0` BF16 on `NVIDIA A100-SXM4-80GB`, official Qwen3.5 text-reasoning sampling held identical across modes: `temperature=1.0`, `top_p=0.95`, `top_k=20`, `presence_penalty=1.5`, `seed=42`):
+
+- **MATH-500 (`n = 480`):** graded by HuggingFace `math-verify 0.9.0` on final answer only.
+- **Official IFEval (`n = 521`):** graded by Google Research `instruction_following_eval` (strict prompt-level primary, zero cleanup after `</think>`).
+- **HumanEval+ (`n = 150`):** graded by `evalplus 0.3.1` Pass@1 on augmented `base + plus` tests in isolated subprocesses.
+
+![v4_thinking 2x2 interaction across 0.8B to 9B](figures/fig5_v4_thinking_interaction.png)
+
+| Size | MATH-500 (`n=480`) `off` / **`on`** | Official IFEval (`n=521`) `off` / **`on`** | HumanEval+ (`n=150`) `off` / **`on`** | Equal-Weight Composite `off` / **`on`** [95% CI] |
+| :--- | :---: | :---: | :---: | :---: |
+| **0.8B** | `-3.12` / **`+11.25*`** pp | `+1.92` / `+3.84` pp | `+1.33` / `+8.67` pp | `+0.04` / **`+7.92`** `[+4.85, +10.98]` pp |
+| **2B** | `-1.25` / **`+12.08*`** pp | `-0.38` / `-1.73` pp | `+0.00` / `+4.00` pp | `-0.54` / **`+4.79`** `[+1.32, +8.26]` pp |
+| **4B** | `-0.83` / `+1.04` pp | `+1.54` / `-0.19` pp | `-2.67` / `+5.33` pp | `-0.65` / **`+2.06`** `[-0.01, +4.19]` pp |
+| **9B** | `+0.21` / `-0.21` pp | `+1.54` / `+1.15` pp | `-4.00` / `+5.33` pp | `-0.75` / **`+2.09`** `[+0.11, +4.09]` pp |
+
+*\*Survives the prespecified 24-test Holm-Bonferroni correction family (`p_holm < 5e-4`; both `0.8B` and `2B` MATH-500 `mode_interaction` also survive Holm at `p_holm = 4.4e-4`). Full paired CIs, p-values, and secondary metrics are in [V4_THINKING_SUMMARY.md](results/v4_thinking/V4_THINKING_SUMMARY.md).*
+
+![v4_thinking cutoff rescue and thinking-token efficiency](figures/fig6_v4_thinking_efficiency.png)
+
+**What `v4_thinking` reveals:**
+1. **Thinking mode unlocks larger gains than non-thinking generation:** Equal-benchmark-weight composite gains are positive at every size with `thinking=on` (`+7.92 → +4.79 → +2.06 → +2.09 pp`), while `thinking=off` composite deltas hover near zero (`+0.04` to `-0.75 pp`). The negative scaling slope persists and steepens under `thinking=on` (**`−5.86 pp / 10×`**, 95% CI `[−9.22, −2.50]`; item-weighted **`−6.64 pp / 10×`**, `[−9.34, −3.89]`).
+2. **Decomposition separates two distinct mechanisms:**
+   - **Loop/truncation rescue & token compression on MATH-500 and IFEval:** On jointly clean MATH-500 items (where neither model hits 32K), accuracy is already `98.8–100.0%` at every size; virtually all of the `+11.25 pp` (`0.8B`) and `+12.08 pp` (`2B`) MATH-500 gains come from rescuing derivations from 32K unclosed-thinking loops (`391 → 327` and `174 → 111` cutoffs). At `4B` and `9B` (already near 96–98% ceiling), the edit preserves accuracy while cutting mean thinking tokens by **`16.4–17.6%`** on MATH-500 and **`16.5–17.1%`** on IFEval.
+   - **Clean-termination coding gains on HumanEval+:** With `thinking=on`, `tv_asym` improves Pass@1 at every size (`+8.67, +4.00, +5.33, +5.33 pp`, reaching **`90.7%`** at `9B` with **`-15.8%`** fewer tokens), including `4B` and `9B` where **both models have `0/150` 32K cutoffs**—so those coding gains are not driven by truncation or loop suppression. *(Individually, single-size HumanEval+ cells at `n=150` do not survive the 24-test Holm family and should be read as consistent cross-size suggestive evidence rather than standalone Holm-significant cells.)*
+3. **Official IFEval non-inferiority (`−4.0 pp` margin):** Six of eight `(size × mode)` cells establish strict non-inferiority (`0.8B`, `4B`, `9B` in both `off` and `on`; `9B` reaches `91.9%` strict / `94.6%` loose with cutoffs halved `9 → 4`), while `2B` (`off`: `[−4.22, +3.45]`; `on`: `[−5.37, +1.92]`) crosses `−4.0 pp` and is reported as **inconclusive**.
+4. **Limitations of `v4_thinking`:** Single sampling seed (`seed=42`); continuous batching in `vLLM 0.34.0` BF16 on A100-80GB (0.8B greedy `bs=1` vs. batched parity check saved in [h100_vllm_batch_parity_0.8B.json](results/v4_thinking/option_a_h100/h100_vllm_batch_parity_0.8B.json): `8/10` grade match); raw >500 MB JSONL generation logs are retained locally and excluded from Git while full structured summaries, manifests, and protocols are committed.
+
 ## How much can we conclude?
 
 The evidence supports a useful but limited finding: **this particular edit helped the smaller models more than the larger ones on these tests**. It does not tell us how every kind of weight edit will behave as models grow.
@@ -174,6 +203,8 @@ Some early experiments lack full generated answers. Later artifacts are more det
 | [Paper](paper/manuscript.md) | Methods, results and interpretation |
 | [Earlier evaluation](results/v2_uniform/SCALING_SUMMARY.md) | The uniform edit search, batching checks and comparisons |
 | [Fresh evaluation](results/v3_preregistered/FRESH_CONFIRMATION_SUMMARY.md) | Results on the additional questions and passages |
+| [Thinking-mode study (`v4_thinking`)](results/v4_thinking/V4_THINKING_SUMMARY.md) | Preregistered 2×2 thinking off vs. on results across MATH-500, Official IFEval, and HumanEval+ (`18,416` gens) |
+| [Thinking-mode protocol](results/v4_thinking/PROTOCOL.md) | Locked pre-run protocol & Option A manifest hashes |
 | [Reproducibility notes](REPRODUCIBILITY.md) | Checks performed and remaining limitations |
 | [Dataset notices](DATASETS.md) | Data sources, attribution and licensing |
 

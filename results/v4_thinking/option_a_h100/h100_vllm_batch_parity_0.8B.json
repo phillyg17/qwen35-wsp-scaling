@@ -1,0 +1,33 @@
+{
+  "size": "0.8B",
+  "benchmark": "math500_pilot_10",
+  "n": 10,
+  "exact_text_matches": 1,
+  "exact_grade_matches": 8,
+  "acc_bs1": 0.5,
+  "acc_batched": 0.5,
+  "grades_bs1": [
+    0,
+    1,
+    1,
+    1,
+    0,
+    1,
+    0,
+    1,
+    0,
+    0
+  ],
+  "grades_batched": [
+    0,
+    1,
+    1,
+    1,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0
+  ]
+}

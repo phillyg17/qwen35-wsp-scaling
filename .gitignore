@@ -27,7 +27,13 @@ reproduction-*/
 # Dataset redistribution permission is unresolved; restore locally for inference.
 data_fresh/openbookqa_fresh.json
 
-# v4_thinking local benchmark pools & NLTK data (rebuilt deterministically via setup_v4_benchmarks.py)
+# v4_thinking local benchmark pools, NLTK data & large raw generation JSONLs (>500 MB)
 third_party/nltk_data/
 data_v4/*_pilot.json
 data_v4/*_final_pool.json
+results/v4_thinking/archive_m1_partial/
+results/v4_thinking/pilot/artifacts/
+results/v4_thinking/pilot_32k/artifacts/
+results/v4_thinking/pilot_sampled/
+results/v4_thinking/option_a_h100/artifacts/
+results/v4_thinking/option_a_h100/*_part.json
