@@ -129,21 +129,25 @@ def make_fig5(res: dict):
     ax.set_xlabel("Model Size (Parameters)")
     ax.grid(axis="y", alpha=0.22)
 
+    fig.text(0.5, -0.015, "Nominal 95% item-bootstrap intervals; * Holm p < 0.05 within the 24-test family.", ha="center", fontsize=8)
+
     # Shared clean legend
     handles, labels = axes[1].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.03), fontsize=9.5)
     fig.suptitle(
-        "v4_thinking (Option A, 32K Budget): Frozen Task-Vector Edit Gains Under Thinking OFF vs. ON",
+        "Part 2 — first batch: edit benefits with thinking off and on",
         y=1.09, fontsize=12, fontweight="bold",
     )
     fig.tight_layout()
+    fig.text(0.5, -0.06, "Corrected cap/closure scoring; original generations preserved. See PRESENTATION_REVIEW.md.",
+             ha="center", fontsize=8, color="#475569")
     for ext in ("pdf", "png"):
         fig.savefig(FIG_DIR / f"fig5_v4_thinking_interaction.{ext}", bbox_inches="tight")
     plt.close(fig)
 
 
 def make_fig6(res: dict):
-    """Fig 6: Failure-mode rescue (32K cutoffs) & thinking-token compression under thinking=on."""
+    """Fig 6: Token-limit hits and total output length under thinking=on."""
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 4.3), dpi=300)
     by_sb = {(c["size"], c["benchmark"]): c for c in res["cells"]}
 
@@ -163,11 +167,11 @@ def make_fig6(res: dict):
     ax1.set_xticklabels(SIZES)
     ax1.set_ylabel("32,768-Token Cutoff Rate (%)")
     ax1.set_xlabel("Model Size (Parameters)")
-    ax1.set_title("(a) 32K Thinking-Loop Cutoff Reduction (Thinking ON)")
+    ax1.set_title("(a) Token-limit hits (thinking on)")
     ax1.legend(loc="upper right", fontsize=8.3)
     ax1.grid(axis="y", alpha=0.22)
 
-    # Panel B: Mean thinking-token % change (tv_asym vs Instruct) across all 3 benchmarks
+    # Panel B: Mean total output-token % change (tv_asym vs Instruct) across all 3 benchmarks
     w2 = 0.25
     colors = {"math500": "#dc2626", "ifeval": "#2563eb", "humaneval_plus": "#0f766e"}
     labels = {"math500": "MATH-500", "ifeval": "Official IFEval", "humaneval_plus": "HumanEval+"}
@@ -184,19 +188,21 @@ def make_fig6(res: dict):
     ax2.set_xticklabels(SIZES)
     ax2.set_ylabel("Mean Generated Token Change (%Δ vs. Instruct)")
     ax2.set_xlabel("Model Size (Parameters)")
-    ax2.set_title("(b) Thinking-Mode Token Length Change (Thinking ON)")
+    ax2.set_title("(b) Total output length change (thinking on)")
     ax2.set_ylim(-26, 60)
     ax2.legend(loc="upper right", fontsize=8.5)
     ax2.grid(axis="y", alpha=0.22)
 
     fig.tight_layout()
+    fig.text(0.5, -0.06, "Corrected cap/closure scoring; original generations preserved. See PRESENTATION_REVIEW.md.",
+             ha="center", fontsize=8, color="#475569")
     for ext in ("pdf", "png"):
         fig.savefig(FIG_DIR / f"fig6_v4_thinking_efficiency.{ext}", bbox_inches="tight")
     plt.close(fig)
 
 
 def make_fig7(res: dict):
-    """Fig 7: Part 2 Non-Saturated Reasoning (MMLU-Pro Fresh, GPQA Diamond),
+    """Fig 7: Part 2 extension (MMLU-Pro Fresh, GPQA Diamond),
     Combined 5-Benchmark Composite (29,584 gens), and 32K Cutoff / Token Efficiency."""
     fig, axes = plt.subplots(2, 2, figsize=(12.8, 8.4), dpi=300)
     by_sb = {(c["size"], c["benchmark"]): c for c in res["cells"]}
@@ -210,7 +216,7 @@ def make_fig7(res: dict):
 
     # Panels (a) and (b): MMLU-Pro Fresh and GPQA Diamond
     p2_panels = [
-        (axes[0, 0], "mmlu_pro_v4", "(a) MMLU-Pro Fresh (n=500, Non-Saturated)", (-7.0, 14.5)),
+        (axes[0, 0], "mmlu_pro_v4", "(a) MMLU-Pro: 500 new questions", (-7.0, 14.5)),
         (axes[0, 1], "gpqa_diamond", "(b) GPQA Diamond (n=198, PhD Science)", (-15.0, 22.5)),
     ]
     for ax, b, title, ylim in p2_panels:
@@ -329,19 +335,56 @@ def make_fig7(res: dict):
     ax.set_ylim(0, 92)
     ax.set_ylabel("32,768-Token Cutoff Rate (%)")
     ax.set_xlabel("Model Size (Parameters)")
-    ax.set_title("(d) Part 2 32K Cutoff Reduction & Token Savings (Thinking ON)")
+    ax.set_title("(d) Token-limit hits and total output length (thinking on)")
     ax.legend(loc="upper right", fontsize=8.2)
     ax.grid(axis="y", alpha=0.22)
 
+    fig.text(0.5, -0.025, "Nominal 95% item-bootstrap intervals; * Holm p < 0.05 within the 16-test extension family.", ha="center", fontsize=8)
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", ncol=2, bbox_to_anchor=(0.5, 1.015), fontsize=9.8)
     fig.suptitle(
-        "v4_thinking Part 2 & Full 5-Benchmark Synthesis (29,584 Gens, 32K Standard)",
+        "Part 2 — extension and five-benchmark average (corrected scores)",
         y=1.055, fontsize=12.5, fontweight="bold",
     )
     fig.tight_layout()
+    fig.text(0.5, -0.06, "Corrected cap/closure scoring; original generations preserved. See PRESENTATION_REVIEW.md.",
+             ha="center", fontsize=8, color="#475569")
     for ext in ("pdf", "png"):
         fig.savefig(FIG_DIR / f"fig7_v4_part2_reasoning.{ext}", bbox_inches="tight")
+    plt.close(fig)
+
+
+def make_fig8(res: dict):
+    """Reader-facing overview of the five-benchmark average, from corrected primary scores."""
+    fig, ax = plt.subplots(figsize=(8.3, 4.8), dpi=200)
+    for mode, color, marker, offset, label in [
+        ("off", "#64748b", "o", 0.96, "Thinking off"),
+        ("on", "#0f766e", "s", 1.04, "Thinking on"),
+    ]:
+        cells = [res["combined_5bench_composites_by_size"][sz][mode] for sz in SIZES]
+        y = np.array([c["equal_weight_pp"] for c in cells])
+        ci = np.array([c["equal_weight_ci95_pp"] for c in cells])
+        ax.errorbar(X_VALS * offset, y, yerr=[y-ci[:, 0], ci[:, 1]-y],
+                    fmt=marker, linestyle="none", color=color, markersize=7,
+                    capsize=5, elinewidth=2, label=label)
+        for x, value in zip(X_VALS * offset, y):
+            ax.annotate(f"{value:+.2f}", (x, value), xytext=(9, 0),
+                        textcoords="offset points", va="center", fontsize=10, color=color)
+    ax.axhline(0, color="#94a3b8", linestyle="--", linewidth=1)
+    ax.set_xscale("log")
+    ax.set_xticks(X_VALS, SIZES)
+    ax.set_xlim(.62, 13)
+    ax.set_ylim(-5, 11)
+    ax.set_xlabel("Model size (parameters)")
+    ax.set_ylabel("Edited minus unedited score (percentage points)")
+    ax.set_title("Part 2: the edit helps smaller models more with thinking on", pad=16)
+    ax.grid(axis="y", alpha=.18)
+    ax.legend(loc="upper right")
+    fig.text(.12, .055, "Five benchmarks, each weighted equally. Bars: nominal 95% item-bootstrap intervals; one seed.", fontsize=8.5)
+    fig.text(.12, .02, "Corrected cap/closure scores. Original grader-score summaries are archived separately.", fontsize=8.5, color="#475569")
+    fig.tight_layout(rect=(0, .09, 1, 1))
+    for ext in ("pdf", "png"):
+        fig.savefig(FIG_DIR / f"fig8_two_part_overview.{ext}", bbox_inches="tight")
     plt.close(fig)
 
 
@@ -353,7 +396,8 @@ def main():
     if PART2_SUMMARY_PATH.exists():
         res_p2 = json.loads(PART2_SUMMARY_PATH.read_text())
         make_fig7(res_p2)
-        print("Generated figures/fig5, fig6, and fig7_v4_part2_reasoning.{pdf,png}")
+        make_fig8(res_p2)
+        print("Generated Part 2 figures 5–8 as PDF and PNG")
     else:
         print("Generated figures/fig5_v4_thinking_interaction.{pdf,png} and fig6_v4_thinking_efficiency.{pdf,png}")
 

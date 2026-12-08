@@ -15,6 +15,7 @@ import argparse, datetime, gc, hashlib, json, os, shutil, tempfile, time, uuid
 from pathlib import Path
 import numpy as np
 
+from v4_scoring import apply_primary_scoring
 from provenance import collect_run_provenance, sha256_file
 from v4_graders import (
     GRADER_VERSIONS,
@@ -237,7 +238,7 @@ def _load_verified_cache(jsonl_path: str, expected_binding_hash: str) -> dict[tu
                     f"Resume cache binding mismatch in {jsonl_path} line {line_no}: "
                     "delete or use a fresh --out-dir rather than mixing incompatible protocols!"
                 )
-            cached[(rec["benchmark"], str(rec["item_id"]))] = rec
+            cached[(rec["benchmark"], str(rec["item_id"]))] = apply_primary_scoring(rec)
     return cached
 
 
@@ -296,6 +297,7 @@ def run_size_v4(
     )
     prov["code_sha256"][os.path.basename(script_path)] = sha256_file(script_path)
     prov["code_sha256"]["v4_graders.py"] = sha256_file(graders_path)
+    prov["code_sha256"]["v4_scoring.py"] = sha256_file(os.path.join(WSP_DIR, "v4_scoring.py"))
     prov["protocol_sha256"] = protocol_sha
     prov["v4_dataset_manifest"] = {
         "split_kind": split_kind,
@@ -352,6 +354,7 @@ def run_size_v4(
                         "inst_ckpt_fp": prov["checkpoints"]["instruct"]["checkpoint_fingerprint"],
                         "script_sha256": prov["code_sha256"][os.path.basename(script_path)],
                         "graders_sha256": prov["code_sha256"]["v4_graders.py"],
+                        "scoring_sha256": prov["code_sha256"]["v4_scoring.py"],
                         "protocol_sha256": protocol_sha,
                         "files_sha256": bench_file_sha,
                         "decoding_base": decoding_base,
@@ -418,6 +421,7 @@ def run_size_v4(
                                     "max_word_ngram_repeats": rep_info["max_word_ngram_repeats"],
                                     "elapsed_s": gen["elapsed_s"],
                                 }
+                                rec = apply_primary_scoring(rec)
                                 jf.write(json.dumps(rec) + "\n")
                                 jf.flush()
                                 records_by_bench[b].append(rec)

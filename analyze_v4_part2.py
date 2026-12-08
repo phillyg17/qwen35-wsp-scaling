@@ -22,6 +22,7 @@ Implements every analysis locked in `results/v4_thinking/PROTOCOL_PART2.md`:
 import argparse, json, math
 from pathlib import Path
 import numpy as np
+from v4_scoring import apply_primary_scoring, completion_eligible, PRIMARY_SCORE_RULE, SCORING_VERSION
 
 from analyze_v4_thinking import (
     BENCHMARKS as PART1_BENCHMARKS,
@@ -88,7 +89,9 @@ def load_part2_records(results_dir: Path, manifest_path: Path) -> tuple[dict, di
                         line = line.strip()
                         if not line:
                             continue
-                        rec = json.loads(line)
+                        rec = apply_primary_scoring(json.loads(line))
+                        if str(rec["item_id"]) in by_b[rec["benchmark"]]:
+                            raise ValueError(f"Duplicate item in {jp}: {rec['benchmark']} {rec['item_id']}")
                         by_b[rec["benchmark"]][str(rec["item_id"])] = rec
                 aligned = {}
                 for b in PART2_BENCHMARKS:
@@ -395,6 +398,8 @@ def analyze_part2(
 
     return {
         "protocol_version": "v4_thinking Part 2 Extension (MMLU-Pro Fresh 500 + GPQA Diamond 198, 32K standard, vLLM BF16)",
+        "primary_score_rule": PRIMARY_SCORE_RULE,
+        "scoring_version": SCORING_VERSION,
         "frozen_edit": FROZEN_EDIT,
         "frozen_alphas": {"deltanet": 0.80, "full_attn": 1.10, "mlp": 0.75, "other_lm": 0.85},
         "part2_total_generations": 11168,
@@ -414,18 +419,20 @@ def analyze_part2(
 def render_markdown(res: dict) -> str:
     p = res["provenance_by_size"]
     lines = [
-        "# v4_thinking Part 2 & Combined 5-Benchmark Summary: Non-Saturated Reasoning (Fresh MMLU-Pro + GPQA Diamond, 32K Standard)",
+        "# Part 2 — extension and combined five-benchmark results",
         "",
-        f"- **Protocol:** {res['protocol_version']} (`results/v4_thinking/PROTOCOL_PART2.md`, committed prior to Part 2 inference at commit `2d3165d`)",
+        "> **Corrected primary scores (December 7, 2026).** Capped or unclosed responses count as incorrect. All statistics below were recomputed from the unchanged generations. See [the correction record](PRESENTATION_REVIEW.md#scoring-correction) and [archived grader-score summaries](recorded_scores/README.md).",
+        "",
+        f"- **Protocol:** {res['protocol_version']} (`results/v4_thinking/PROTOCOL_PART2.md`, committed prior to extension inference at commit `2d3165d`)",
         f"- **Hardware / Software Stack:** `vLLM {p['0.8B']['vllm_version']}`, `PyTorch {p['0.8B']['torch_version']}`, native `bfloat16`, `--language-model-only`, `max_model_len=36864`, `max_tokens=32768`, `temp=1.0`, `top_p=0.95`, `top_k=20`, `presence_penalty=1.5`, `seed=42`. `0.8B` (both checkpoints) and `2B | instruct` ran on `NVIDIA H100 NVL`; `2B | tv_asym`, `4B` (both), and `9B` (both) ran on `NVIDIA A100-SXM4-80GB` under identical software versions and protocol binding hashes.",
         f"- **Frozen Edit (Zero DEV Search):** `{res['frozen_edit']}` (`DeltaNet=0.80`, `FullAttn=1.10`, `MLP=0.75`, `Other LM=0.85`; vision/MTP untouched)",
-        "- **Part 2 Pools (`698` items/size × `4` sizes × `4` conditions = `11,168` generations):** `500` Fresh MMLU-Pro (`0` overlap with all `1,684` prior MMLU-Pro items, proportional across all 14 disciplines) + `198` GPQA Diamond (full benchmark, deterministic option shuffle `seed=20261206`). Combined with Part 1 (`1,151` items/size, `18,416` gens): **`1,849` items/size = `29,584` total generations** across 5 benchmarks.",
+        "- **Extension pools (`698` items/size × `4` sizes × `4` conditions = `11,168` generations):** `500` Fresh MMLU-Pro (`0` overlap with all `1,684` prior MMLU-Pro items, proportional across all 14 disciplines) + `198` GPQA Diamond (full benchmark, deterministic option shuffle `seed=20261206`). Combined with the first batch (`1,151` items/size, `18,416` gens): **`1,849` items/size = `29,584` total generations** across 5 benchmarks.",
         "",
         "---",
         "",
-        "## 1. Part 2 Primary 2×2 Results & 16-Test Holm-Bonferroni Family",
+        "## 1. Extension Primary 2×2 Results & 16-Test Holm-Bonferroni Family",
         "",
-        "Primary Part 2 family (`16` tests, family-wise `α = 0.05`; Part 1's 24-test family remains unaltered): all `8` `(size × benchmark)` tests of `edit_gain_on` (exact two-sided McNemar) and all `8` tests of `mode_interaction = edit_gain_on - edit_gain_off` (paired sign-flip permutation, `50,000` resamples). `95%` CIs are paired item-bootstrap (`10,000` resamples); `*` marks `p_holm < 0.05`.",
+        "Primary extension family (`16` tests, family-wise `α = 0.05`; the first batch’s 24-test family remains unaltered): all `8` `(size × benchmark)` tests of `edit_gain_on` (exact two-sided McNemar) and all `8` tests of `mode_interaction = edit_gain_on - edit_gain_off` (paired sign-flip permutation, `50,000` resamples). `95%` CIs are nominal, not multiplicity-adjusted, paired item-bootstrap (`10,000` resamples); `*` marks `p_holm < 0.05`.",
         "",
         "| Size | Benchmark (`n`) | `off`: Inst → Edit | `gain_off` [95% CI] | `on`: Inst → Edit | **`gain_on` [95% CI]** (`p_raw` / `p_holm`) | **`interaction (on - off)` [95% CI]** (`p_raw` / `p_holm`) |",
         "| :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
@@ -448,9 +455,9 @@ def render_markdown(res: dict) -> str:
 
     lines += [
         "",
-        "### Part 2 (2-Benchmark) & Full Stage 4 Combined (5-Benchmark) Composites",
+        "### Extension (two benchmarks) and full Part 2 (five benchmarks) averages",
         "",
-        "| Size | Part 2 Eq-Wt `gain_on` (`MMLU+GPQA`) | **Combined 5-Bench Eq-Wt `gain_off`** | **Combined 5-Bench Eq-Wt `gain_on`** | **Combined 5-Bench Eq-Wt `interaction`** | Combined 5-Bench Item-Wt `gain_on` (`n=1,849`) |",
+        "| Size | Extension Eq-Wt `gain_on` (`MMLU+GPQA`) | **Combined 5-Bench Eq-Wt `gain_off`** | **Combined 5-Bench Eq-Wt `gain_on`** | **Combined 5-Bench Eq-Wt `interaction`** | Combined 5-Bench Item-Wt `gain_on` (`n=1,849`) |",
         "| :--- | :---: | :---: | :---: | :---: | :---: |",
     ]
     for sz in SIZES:
@@ -485,7 +492,7 @@ def render_markdown(res: dict) -> str:
             f"| `{s_in['slope_pp_per_10x']:+.2f}` `[{s_in['boot_ci95_pp_per_10x'][0]:+.2f}, {s_in['boot_ci95_pp_per_10x'][1]:+.2f}]` |"
         )
     for label, src, key in [
-        ("Part 2 Equal-Weight Composite (`MMLU+GPQA`)", res["part2_scaling_slopes"], "composite_equal_benchmark_weight"),
+        ("Extension Equal-Weight Composite (`MMLU+GPQA`)", res["part2_scaling_slopes"], "composite_equal_benchmark_weight"),
         ("**Combined 5-Benchmark Equal-Weight (`1/5` each)**", res["combined_5bench_scaling_slopes"], "composite_equal_benchmark_weight"),
         ("Combined 5-Benchmark Item-Weighted (`n=1,849`)", res["combined_5bench_scaling_slopes"], "composite_item_weighted"),
     ]:
@@ -503,11 +510,11 @@ def render_markdown(res: dict) -> str:
         "",
         "---",
         "",
-        "## 3. Mechanism & Efficiency Decomposition (`thinking=on`)",
+        "## 3. Descriptive completion and output-length breakdown (`thinking=on`)",
         "",
-        "Separates total `gain_on` into: (a) items where **both** models terminated cleanly (`thinking_closed=True` and `hit_cap=False`), vs. (b) items rescued from or pushed into 32K cap / unclosed-thinking failures.",
+        "Separates total `gain_on` into: (a) items where **both** models terminated cleanly (`thinking_closed=True` and `hit_cap=False`), vs. (b) items rescued from or pushed into 32K cap / unclosed-thinking failures. The fourth contribution covers items incomplete in both conditions. All four sum to the primary-score gain (up to rounding). Total output tokens include the entire generated response; these outcome-defined groups do not establish a causal mechanism.",
         "",
-        "| Size | Benchmark | 32K Cutoffs (Inst → Edit) | Unclosed `<think>` | Rep Flags | Mean Tokens (Inst → Edit, `%Δ`) | Jointly Clean `n` | Cond. Acc on Clean (Inst → Edit, `Δ`) | Contrib: Clean / Rescued / Newly Bad |",
+        "| Size | Benchmark | 32K Cutoffs (Inst → Edit) | Unclosed `<think>` | Rep Flags | Mean Total Output Tokens (Inst → Edit, `%Δ`) | Jointly Clean `n` | Cond. Acc on Clean (Inst → Edit, `Δ`) | Contrib: Both Clean / Newly Clean / Newly Incomplete / Both Incomplete |",
         "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     for c in res["cells"]:
@@ -527,7 +534,7 @@ def render_markdown(res: dict) -> str:
             f"| `{ti['mean_tokens']:.0f} → {te['mean_tokens']:.0f}` (`{tc['pct_change']:+.1f}%`) "
             f"| `{dc['n_jointly_clean']}/{c['n']}` "
             f"| {cond_str} "
-            f"| `{dc['contrib_pp_jointly_clean']:+.2f} / {dc['contrib_pp_rescued_from_cap_or_unclosed']:+.2f} / {dc['contrib_pp_newly_capped_or_unclosed']:+.2f} pp` |"
+            f"| `{dc['contrib_pp_jointly_clean']:+.2f} / {dc['contrib_pp_rescued_from_cap_or_unclosed']:+.2f} / {dc['contrib_pp_newly_capped_or_unclosed']:+.2f} / {dc['contrib_pp_both_bad']:+.2f} pp` |"
         )
 
     if res.get("domain_breakdowns"):
@@ -571,15 +578,24 @@ def render_markdown(res: dict) -> str:
             )
 
     lines += [
-        "",
-        "---",
-        "",
-        "## 5. Key Scientific Takeaways (Part 2 + Full 5-Benchmark Synthesis)",
-        "",
-        "1. **Negative Scaling Slope Confirmed Without Ceiling Artifacts:** Adding two strictly non-saturated benchmarks (`4B`/`9B` baselines `62–81%`) confirms that the diminishing accuracy-gain curve under `thinking=on` is a genuine scaling effect rather than a MATH-500 saturation artifact. On MMLU-Pro Fresh, `gain_on` attenuates cleanly from `+5.80` (`0.8B`) and `+6.20` (`2B`) to `-0.80` (`4B`) and `-1.80 pp` (`9B`), yielding a steep negative slope. Across all five Stage 4 benchmarks (`29,584` generations), the combined equal-weight `thinking=on` composite remains positive at all four sizes (`0.8B` through `9B`) while declining steadily with scale.",
-        "2. **GPQA Diamond Exposes Persistent Long-Chain Thinking Loops Even at `4B` and `9B` — and `tv_asym` Rescues Them at Every Scale:** Even `Qwen3.5-9B` hits the 32,768-token cap on `49/198 (24.7%)` GPQA Diamond items in `thinking=on` mode (dropping accuracy from `78.3%` `off` to `66.2%` `on`). Across all four sizes, `tv_asym` yields positive `thinking=on` gains (`+6.06`, `+11.62`, `+1.52`, `+4.55 pp`) and large positive mode interactions (`+6.57`, `+10.61`, `+5.05`, `+11.11 pp`), cutting `9B` 32K cutoffs (`49 → 33`), unclosed `<think>` (`46 → 25`, `-46%`), and mean tokens (`-13.6%`).",
-        "3. **Honest Trade-Off Exposed by `thinking=off` vs. `thinking=on`:** Under `thinking=off`, scaling down MLP (`0.75`) and DeltaNet (`0.80`) slightly trims direct PhD-science recall at larger scales (`GPQA off`: `-3.54 pp` at `4B`, `-6.57 pp` at `9B`), and on jointly clean `thinking=on` items `tv_asym` is neutral-to-slightly-lower on factual MC (`MMLU-Pro`). Thus the edit's net benefit on reasoning tasks comes overwhelmingly from **stabilizing and compressing long thinking chains** (cutting tokens `12–25%` across `0.8B–9B` and rescuing 32K loops whenever the task is hard enough to trigger them), while clean-termination gains are specific to coding (`HumanEval+`).",
-        "4. **Hardware Split Transparency:** `0.8B` (both checkpoints) and `2B | instruct` ran on `NVIDIA H100 NVL`, whereas `2B | tv_asym`, `4B` (both), and `9B` (both) ran on `NVIDIA A100-SXM4-80GB` under bit-for-bit identical software (`vLLM 0.34.0`, `PyTorch 2.14.0+cu130`, `Transformers 5.22.2`, native `bfloat16`, identical `protocol_binding_hash`). Thus `0.8B`, `4B`, and `9B` are strictly same-GPU paired, while `2B` compares across two BF16 datacenter GPUs.",
+        '',
+        '---',
+        '',
+        '## 5. What the extension adds',
+        '',
+        'This extension and the earlier math/IFEval/coding batch together form **Part 2** of the study. Historical file names retain “PART2” for the extension; Part 1 in the README means the earlier completion study culminating in v3.',
+        '',
+        '1. **The five-benchmark average favors the edit more with thinking on.** Equal-weight thinking-on gains are +7.41, +6.48, +1.38 and +1.80 pp across 0.8B, 2B, 4B and 9B. The 4B interval includes zero. At 9B the equal-weight interval is barely above zero, while the item-weighted interval includes zero. These secondary intervals are nominal and do not establish a gain at every size.',
+        '2. **Three extension gains pass Holm correction.** MMLU-Pro gains at 0.8B and 2B (both +6.20 pp) and GPQA at 2B (+11.62 pp) survive the 16-test correction. The 0.8B MMLU-Pro result crosses the threshold after the scoring correction (adjusted p = 0.0301). No extension mode-interaction test survives correction.',
+        '3. **Larger-model results are mixed.** Thinking-on MMLU-Pro differences are −0.80/−1.80 pp at 4B/9B; GPQA differences are +1.52/+4.55 pp. These point estimates do not identify a general change in factual knowledge or establish which weight group caused it.',
+        '4. **Token-limit hits remain relevant beyond math.** At 9B on GPQA, cap hits fall from 49 to 33 of 198 and total generated tokens fall by 13.6% on average. A cap hit is not necessarily a repetition loop. The decomposition describes where score differences occur, rather than proving a causal mechanism.',
+        '5. **The overall trend declines, but not at every step.** The five-benchmark thinking-on slope is −6.24 pp per tenfold increase in parameters, with a nominal interval of [−8.77, −3.68]. The 9B point estimate exceeds 4B. MMLU-Pro adds evidence beyond high-scoring MATH, but does not remove all ceiling effects or isolate parameter count as a cause.',
+        '',
+        'An edit benefit within thinking-on mode is not evidence that enabling thinking is better than leaving it off. For example, 9B edited GPQA thinking-on accuracy (70.71%) remains below unedited thinking-off accuracy (78.28%).',
+        '',
+        'The extension protocol was written after inspecting the first batch; its separate correction family and combined analysis should be read in that sequence. All intervals condition on one sampling seed. Hardware is recorded above for reproducibility; the question pairing and evaluation settings are shared.',
+        '',
+        'All statistics above were recomputed with the first batch’s cap/closure rule applied uniformly to the extension, whose protocol labels grading settings identical. This removes credit from 10 extension outputs, in addition to 23 first-batch outputs. The [review](PRESENTATION_REVIEW.md) records that interpretation of the abbreviated extension specification. Historical grader-score JSON is archived separately; raw generations and locked protocols remain unchanged.',
     ]
     return "\n".join(lines) + "\n"
 

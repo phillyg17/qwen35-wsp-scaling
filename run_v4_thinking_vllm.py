@@ -27,6 +27,7 @@ WSP_DIR = os.path.dirname(os.path.abspath(__file__))
 if WSP_DIR not in sys.path:
     sys.path.insert(0, WSP_DIR)
 
+from v4_scoring import apply_primary_scoring
 from provenance import collect_run_provenance, hash_checkpoint_dir, sha256_file
 from v4_graders import (
     GRADER_VERSIONS,
@@ -245,7 +246,7 @@ def _load_verified_cache(jsonl_path: str, expected_binding_hash: str) -> dict[tu
                     f"Resume cache binding mismatch in {jsonl_path} line {line_no}: "
                     "delete or use a fresh --out-dir rather than mixing incompatible protocols!"
                 )
-            cached[(rec["benchmark"], str(rec["item_id"]))] = rec
+            cached[(rec["benchmark"], str(rec["item_id"]))] = apply_primary_scoring(rec)
     return cached
 
 
@@ -472,6 +473,7 @@ def run_single_checkpoint_worker(args):
     )
     prov["code_sha256"][os.path.basename(script_path)] = sha256_file(script_path)
     prov["code_sha256"]["v4_graders.py"] = sha256_file(graders_path)
+    prov["code_sha256"]["v4_scoring.py"] = sha256_file(os.path.join(WSP_DIR, "v4_scoring.py"))
     prov["protocol_sha256"] = protocol_sha
     prov["edit_meta"] = edit_meta
     prov["v4_dataset_manifest"] = {
@@ -509,6 +511,7 @@ def run_single_checkpoint_worker(args):
                 "inst_ckpt_fp": prov["checkpoints"]["instruct"]["checkpoint_fingerprint"],
                 "script_sha256": prov["code_sha256"][os.path.basename(script_path)],
                 "graders_sha256": prov["code_sha256"]["v4_graders.py"],
+                "scoring_sha256": prov["code_sha256"]["v4_scoring.py"],
                 "protocol_sha256": protocol_sha,
                 "files_sha256": bench_file_sha,
                 "decoding_base": decoding_base,
@@ -546,6 +549,7 @@ def run_single_checkpoint_worker(args):
                 "inst_ckpt_fp": prov["checkpoints"]["instruct"]["checkpoint_fingerprint"],
                 "script_sha256": prov["code_sha256"][os.path.basename(script_path)],
                 "graders_sha256": prov["code_sha256"]["v4_graders.py"],
+                "scoring_sha256": prov["code_sha256"]["v4_scoring.py"],
                 "protocol_sha256": protocol_sha,
                 "files_sha256": bench_file_sha,
                 "decoding_base": decoding_base,
@@ -635,12 +639,13 @@ def run_single_checkpoint_worker(args):
                                     "max_word_ngram_repeats": rp["max_word_ngram_repeats"],
                                     "elapsed_s": item_s,
                                 }
+                                rec = apply_primary_scoring(rec)
                                 jf.write(json.dumps(rec) + "\n")
                                 cached[(b, str(it["id"]))] = rec
                             jf.flush()
                             done_in_b += len(chunk)
                             c_caps = sum(1 for sr in stop_reasons if sr == "length")
-                            c_ok = sum(int(g["ok"]) for g in grades)
+                            c_ok = sum(cached[(b, str(it["id"]))]["ok"] for it in chunk)
                             print(
                                 f"    [{b}] {done_in_b}/{len(items)} | chunk ok={c_ok}/{len(chunk)} "
                                 f"cap32k={c_caps}/{len(chunk)} | tok_tot={tot_chunk_toks} "

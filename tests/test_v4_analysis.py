@@ -67,6 +67,81 @@ class V4AnalysisTests(unittest.TestCase):
         self.assertNotIn("raw_generation", raw)
         self.assertNotIn("question", raw)
 
+class V4PrimaryScoreTests(unittest.TestCase):
+    def test_correct_but_incomplete_answers_fail_without_mutating_grade(self):
+        from v4_scoring import apply_primary_scoring
+        for cap, closed in [(True, True), (False, False), (True, False)]:
+            record = {'ok': 1, 'hit_cap': cap, 'thinking_closed': closed,
+                      'grader_result': {'ok': 1}}
+            scored = apply_primary_scoring(record)
+            self.assertEqual(scored['ok'], 0)
+            self.assertEqual(scored['primary_ok'], 0)
+            self.assertEqual(scored['grader_ok'], 1)
+            self.assertEqual(scored['recorded_ok'], 1)
+            self.assertEqual(record['ok'], 1)
+            self.assertEqual(record['grader_result']['ok'], 1)
+            self.assertEqual(apply_primary_scoring(scored), scored)
+        for grade in (0, 1):
+            scored = apply_primary_scoring({'ok': grade, 'hit_cap': False,
+                                           'thinking_closed': True})
+            self.assertEqual(scored['primary_ok'], grade)
+        with self.assertRaises(KeyError):
+            apply_primary_scoring({'ok': 1})
+
+    def test_resume_loaders_apply_rule_and_keep_binding_check(self):
+        # Execute the actual cache functions without importing GPU/grader packages.
+        import ast, json, os, tempfile
+        from pathlib import Path
+        from v4_scoring import apply_primary_scoring
+        root = Path(__file__).resolve().parents[1]
+        for script in ('run_v4_thinking.py', 'run_v4_thinking_vllm.py'):
+            tree = ast.parse((root / script).read_text())
+            fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef)
+                      and n.name == '_load_verified_cache')
+            env = {'os': os, 'json': json, 'apply_primary_scoring': apply_primary_scoring}
+            exec(compile(ast.Module(body=[fn], type_ignores=[]), script, 'exec'), env)
+            with tempfile.TemporaryDirectory() as td:
+                path = Path(td) / 'cache.jsonl'
+                record = {'benchmark': 'math500', 'item_id': '1', 'ok': 1,
+                          'hit_cap': True, 'thinking_closed': True,
+                          'protocol_binding_hash': 'expected', 'grader_result': {'ok': 1}}
+                raw = json.dumps(record) + '\n'
+                path.write_text(raw)
+                loaded = env['_load_verified_cache'](str(path), 'expected')
+                self.assertEqual(loaded['math500', '1']['ok'], 0)
+                self.assertEqual(path.read_text(), raw)
+                with self.assertRaises(ValueError):
+                    env['_load_verified_cache'](str(path), 'wrong')
+
+    def test_secondary_scores_obey_same_completion_rule(self):
+        from analyze_v4_thinking import summarize_condition_telemetry
+        record = {'ok': 1, 'hit_cap': True, 'thinking_closed': True,
+                  'has_final_answer': True, 'repetition_flag': False,
+                  'n_tokens': 32768, 'elapsed_s': 1,
+                  'grader_result': {'ok': 1, 'loose_prompt_acc': 1,
+                                    'strict_instruction_list': [True, True],
+                                    'loose_instruction_list': [True, True], 'base_pass': 1}}
+        scores = summarize_condition_telemetry([record], 'ifeval')
+        self.assertEqual(scores['correct'], 0)
+        self.assertEqual(scores['grader_correct'], 1)
+        self.assertEqual(scores['primary_score_overrides'], 1)
+        for key in ['ifeval_loose_prompt_acc', 'ifeval_strict_inst_acc', 'ifeval_loose_inst_acc']:
+            self.assertEqual(scores[key], 0)
+        self.assertEqual(summarize_condition_telemetry([record], 'humaneval_plus')['humaneval_base_acc'], 0)
+
+    def test_exact_binomial_matches_archived_pvalues(self):
+        import json
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1] / 'results/v4_thinking/recorded_scores'
+        for path in root.glob('V4*SUMMARY.json'):
+            for cell in json.loads(path.read_text())['cells']:
+                for mode in ('off', 'on'):
+                    g = cell[f'edit_gain_{mode}']
+                    self.assertAlmostEqual(exact_mcnemar_p(g['discordant_edit_only'], g['discordant_inst_only']),
+                                           g['p_mcnemar'], places=12)
+        self.assertEqual(exact_mcnemar_p(10, 10), 1.0)
+        self.assertEqual(exact_mcnemar_p(20, 0), 2 / 2**20)
+
 
 if __name__ == "__main__":
     unittest.main()

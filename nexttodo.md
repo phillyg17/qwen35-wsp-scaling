@@ -1,6 +1,6 @@
 # Next experiment: does the edit help when the model can think?
 
-**Status:** Planning document, December 5, 2026. This is not a locked preregistration. No new inference has been run for this plan.
+**Status (updated December 7, 2026):** The five-benchmark thinking-on/off evaluation is complete and presented as [Part 2 in the README](README.md#part-2-testing-the-same-edit-with-thinking-on-and-off). The original plan below is retained as history; its unchecked boxes are not a current completion tracker. The runs used one seed and continuous batching. The [review notes](results/v4_thinking/PRESENTATION_REVIEW.md) record verification scope, the completed scoring correction and remaining follow-up checks. Locked protocols live with the results; this planning document is not the preregistration.
 
 ## What the current study establishes
 

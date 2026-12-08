@@ -21,7 +21,7 @@ Implements every analysis locked in `results/v4_thinking/PROTOCOL.md` (v2.0):
 import argparse, json, math, os
 from pathlib import Path
 import numpy as np
-from scipy.stats import binomtest
+from v4_scoring import apply_primary_scoring, completion_eligible, PRIMARY_SCORE_RULE, SCORING_VERSION
 
 WSP_DIR = Path(__file__).resolve().parent
 SIZES = ("0.8B", "2B", "4B", "9B")
@@ -87,7 +87,10 @@ def exact_mcnemar_p(b_edit_only: int, c_inst_only: int) -> float:
     disc = b_edit_only + c_inst_only
     if disc == 0:
         return 1.0
-    return float(binomtest(min(b_edit_only, c_inst_only), disc, 0.5, alternative="two-sided").pvalue)
+    # Exact two-sided binomial tail at p=1/2; integer arithmetic avoids
+    # an otherwise unnecessary SciPy dependency for saved-result analysis.
+    tail = sum(math.comb(disc, k) for k in range(min(b_edit_only, c_inst_only) + 1))
+    return min(1.0, (2 * tail) / (2 ** disc))
 
 
 def paired_sign_flip_p(diffs: np.ndarray, n_perm: int = 50000, seed: int = 20261206) -> float:
@@ -166,7 +169,9 @@ def load_paired_records(results_dir: Path, manifest_path: Path) -> tuple[dict, d
                         line = line.strip()
                         if not line:
                             continue
-                        rec = json.loads(line)
+                        rec = apply_primary_scoring(json.loads(line))
+                        if str(rec["item_id"]) in by_b[rec["benchmark"]]:
+                            raise ValueError(f"Duplicate item in {jp}: {rec['benchmark']} {rec['item_id']}")
                         by_b[rec["benchmark"]][str(rec["item_id"])] = rec
                 aligned = {}
                 for b in BENCHMARKS:
@@ -179,6 +184,7 @@ def load_paired_records(results_dir: Path, manifest_path: Path) -> tuple[dict, d
 
 
 def summarize_condition_telemetry(recs: list[dict], bench: str) -> dict:
+    recs = [apply_primary_scoring(r) for r in recs]
     n = len(recs)
     toks = np.array([r["n_tokens"] for r in recs], dtype=float)
     ok = np.array([int(r["ok"]) for r in recs], dtype=int)
@@ -190,6 +196,9 @@ def summarize_condition_telemetry(recs: list[dict], bench: str) -> dict:
     out = {
         "n": n,
         "correct": int(ok.sum()),
+        "grader_correct": sum(r["grader_ok"] for r in recs),
+        "recorded_correct": sum(r["recorded_ok"] for r in recs),
+        "primary_score_overrides": sum(r["grader_ok"] != r["primary_ok"] for r in recs),
         "acc": float(ok.mean()),
         "hit_cap_count": int(caps.sum()),
         "hit_cap_rate": float(caps.mean()),
@@ -207,14 +216,14 @@ def summarize_condition_telemetry(recs: list[dict], bench: str) -> dict:
         "tokens_per_sec": round(float(toks.sum()) / max(tot_s, 1e-6), 1),
     }
     if bench == "ifeval":
-        loose_p = [int(r["grader_result"].get("loose_prompt_acc", 0)) for r in recs]
-        s_list = [bool(x) for r in recs for x in r["grader_result"].get("strict_instruction_list", [])]
-        l_list = [bool(x) for r in recs for x in r["grader_result"].get("loose_instruction_list", [])]
+        loose_p = [int(r["grader_result"].get("loose_prompt_acc", 0)) * completion_eligible(r) for r in recs]
+        s_list = [bool(x) and completion_eligible(r) for r in recs for x in r["grader_result"].get("strict_instruction_list", [])]
+        l_list = [bool(x) and completion_eligible(r) for r in recs for x in r["grader_result"].get("loose_instruction_list", [])]
         out["ifeval_loose_prompt_acc"] = float(np.mean(loose_p))
         out["ifeval_strict_inst_acc"] = float(sum(s_list) / max(len(s_list), 1))
         out["ifeval_loose_inst_acc"] = float(sum(l_list) / max(len(l_list), 1))
     elif bench == "humaneval_plus":
-        base_ok = [int(r["grader_result"].get("base_pass", 0)) for r in recs]
+        base_ok = [int(r["grader_result"].get("base_pass", 0)) * completion_eligible(r) for r in recs]
         out["humaneval_base_acc"] = float(np.mean(base_ok))
     return out
 
@@ -466,6 +475,8 @@ def analyze(results_dir: Path, manifest_path: Path, n_boot: int = 10000, n_perm:
 
     return {
         "protocol_version": "v2.0 (Option A full pools, 32K standard budget, vLLM BF16)",
+        "primary_score_rule": PRIMARY_SCORE_RULE,
+        "scoring_version": SCORING_VERSION,
         "frozen_edit": FROZEN_EDIT,
         "frozen_alphas": {"deltanet": 0.80, "full_attn": 1.10, "mlp": 0.75, "other_lm": 0.85},
         "total_generations": 18416,
@@ -482,7 +493,9 @@ def analyze(results_dir: Path, manifest_path: Path, n_boot: int = 10000, n_perm:
 
 def render_markdown(res: dict) -> str:
     lines = [
-        "# v4_thinking Confirmatory Summary: Frozen Task-Vector Edit Under Thinking Off vs. On (Option A, 32K Standard)",
+        "# Part 2 — first batch: math, instruction following and coding",
+        "",
+        "> **Corrected primary scores (December 7, 2026).** Capped or unclosed responses count as incorrect. All statistics below were recomputed from the unchanged generations. See [the correction record](PRESENTATION_REVIEW.md#scoring-correction) and [archived grader-score summaries](recorded_scores/README.md).",
         "",
         f"- **Protocol:** {res['protocol_version']} (`results/v4_thinking/PROTOCOL.md`, committed prior to Option A inference at commit `9017111`)",
         f"- **Hardware / Backend:** `{res['provenance_by_size']['0.8B']['gpu_name']}`, `vLLM {res['provenance_by_size']['0.8B']['vllm_version']}`, `PyTorch {res['provenance_by_size']['0.8B']['torch_version']}`, native `bfloat16`, `--language-model-only`, `max_model_len=36864`, `max_tokens=32768`, `temp=1.0`, `top_p=0.95`, `top_k=20`, `presence_penalty=1.5`, `seed=42`",
@@ -493,7 +506,7 @@ def render_markdown(res: dict) -> str:
         "",
         "## 1. Primary 2×2 Results & 24-Test Holm-Bonferroni Family",
         "",
-        "Primary family (`24` tests, family-wise `α = 0.05`): all `12` `(size × benchmark)` tests of `edit_gain_on` (exact McNemar) and all `12` tests of `mode_interaction = edit_gain_on - edit_gain_off` (paired sign-flip permutation, `50,000` resamples). `95%` CIs are paired item-bootstrap (`10,000` resamples); `*` marks `p_holm < 0.05`.",
+        "Primary family (`24` tests, family-wise `α = 0.05`): all `12` `(size × benchmark)` tests of `edit_gain_on` (exact McNemar) and all `12` tests of `mode_interaction = edit_gain_on - edit_gain_off` (paired sign-flip permutation, `50,000` resamples). `95%` CIs are nominal, not multiplicity-adjusted, paired item-bootstrap (`10,000` resamples); `*` marks `p_holm < 0.05`.",
         "",
         "| Size | Benchmark (`n`) | `off`: Inst → Edit | `gain_off` [95% CI] | `on`: Inst → Edit | **`gain_on` [95% CI]** (`p_holm`) | **`interaction (on - off)` [95% CI]** (`p_holm`) |",
         "| :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
@@ -596,11 +609,11 @@ def render_markdown(res: dict) -> str:
         "",
         "---",
         "",
-        "## 4. Mechanism & Efficiency Decomposition (`thinking=on`)",
+        "## 4. Descriptive completion and output-length breakdown (`thinking=on`)",
         "",
-        "Separates total `gain_on` into: (a) items where **both** models terminated cleanly (`thinking_closed=True` and `hit_cap=False`), vs. (b) items rescued from or pushed into 32K cap / unclosed-thinking failures, alongside token-usage and repetition telemetry.",
+        "Separates total `gain_on` into: (a) items where **both** models terminated cleanly (`thinking_closed=True` and `hit_cap=False`), vs. (b) items rescued from or pushed into 32K cap / unclosed-thinking failures, alongside token-usage and repetition telemetry. The final contribution covers items incomplete in both conditions. These four contributions sum to the primary-score gain (up to rounding); this is an outcome-defined description, not a causal mechanism.",
         "",
-        "| Size | Benchmark | 32K Cutoffs (Inst → Edit) | Unclosed `<think>` | Rep Flags | Mean Tokens (Inst → Edit, `%Δ`) | Jointly Clean `n` | Cond. Acc on Clean (Inst → Edit, `Δ`) | Contrib: Clean / Rescued / Newly Bad |",
+        "| Size | Benchmark | 32K Cutoffs (Inst → Edit) | Unclosed `<think>` | Rep Flags | Mean Total Output Tokens (Inst → Edit, `%Δ`) | Jointly Clean `n` | Cond. Acc on Clean (Inst → Edit, `Δ`) | Contrib: Both Clean / Newly Clean / Newly Incomplete / Both Incomplete |",
         "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     for c in res["cells"]:
@@ -616,7 +629,7 @@ def render_markdown(res: dict) -> str:
             f"| `{ti['mean_tokens']:.0f} → {te['mean_tokens']:.0f}` (`{tc['pct_change']:+.1f}%`) "
             f"| `{dc['n_jointly_clean']}/{c['n']}` "
             f"| `{dc['cond_inst_acc_pp']:.1f}% → {dc['cond_edit_acc_pp']:.1f}%` (`{dc['cond_gain_pp']:+.2f} pp`) "
-            f"| `{dc['contrib_pp_jointly_clean']:+.2f} / {dc['contrib_pp_rescued_from_cap_or_unclosed']:+.2f} / {dc['contrib_pp_newly_capped_or_unclosed']:+.2f} pp` |"
+            f"| `{dc['contrib_pp_jointly_clean']:+.2f} / {dc['contrib_pp_rescued_from_cap_or_unclosed']:+.2f} / {dc['contrib_pp_newly_capped_or_unclosed']:+.2f} / {dc['contrib_pp_both_bad']:+.2f} pp` |"
         )
 
     lines += [
@@ -637,18 +650,20 @@ def render_markdown(res: dict) -> str:
         )
 
     lines += [
-        "",
-        "---",
-        "",
-        "## 5. Calibrated Scientific Interpretation & Limitations",
-        "",
-        "1. **Strong Positive Thinking-Mode Interaction (`edit_gain_on > edit_gain_off`) Confirmed at `0.8B` & `2B`, Positive Across All Four Sizes:** Under native `thinking=on` generation, the frozen Stage 1–3 edit yields positive equal-benchmark-weight composite gains at every size (`0.8B +7.92`, `2B +4.79`, `4B +2.06`, `9B +2.09 pp`), while `thinking=off` composite gains are near zero (`+0.04` to `-0.75 pp`). Four of the 24 primary tests survive Holm-Bonferroni correction at `α = 0.05`: `0.8B` and `2B` MATH-500 `edit_gain_on` (`+11.25 pp, p_holm=8.0e-9`; `+12.08 pp, p_holm=1.7e-11`) and `mode_interaction` (`+14.37 pp` and `+13.33 pp`, both `p_holm=4.4e-4`).",
-        "2. **Two Distinct Mechanisms Revealed by Decomposition:**",
-        "   - **Loop/Truncation Rescue & Thinking-Token Compression (MATH-500 & IFEval):** On jointly clean MATH-500 items (where neither model hits 32K), accuracy is already `98.8–100.0%` at every size; virtually all of the `+11.25 pp` (`0.8B`) and `+12.08 pp` (`2B`) MATH-500 gains come from rescuing derivations from 32K unclosed-thinking loops (`+13.54 pp` rescued at both `0.8B` and `2B`). At `4B` and `9B` (near ceiling at `95.6–97.3%`), the edit preserves accuracy while reducing mean thinking tokens by `16.4–17.6%` on MATH-500 and `16.5–17.1%` on IFEval.",
-        "   - **Clean-Termination Coding Gains (HumanEval+):** On HumanEval+ (`thinking=on`), `tv_asym` shows consistent positive point estimates at every size (`+8.67, +4.00, +5.33, +5.33 pp`; `mode_interaction` `+7.33, +4.00, +8.00, +9.33 pp`), including `4B` and `9B` where both models have `0/150` 32K cutoffs—meaning those coding gains are not driven by truncation or loop suppression. Because `n=150` per size leaves individual-cell intervals wide, none of the four single-size HumanEval+ cells survive 24-test Holm correction individually (`p_holm = 0.48–1.0`) and should be read as consistent suggestive evidence across sizes rather than standalone Holm-significant per-size claims.",
-        "3. **Scaling Trend Under Thinking Enabled:** The negative scaling slope persists and steepens under `thinking=on` (`-5.86 pp/10×`, 95% CI `[-9.22, -2.50]` equal-weight; `-6.64 pp/10×`, `[-9.34, -3.89]` item-weight), driven primarily by MATH-500 loop rescue diminishing as larger models rarely loop (`-12.80 pp/10×`, `[-16.21, -9.46]`).",
-        "4. **Instruction Following Non-Inferiority (`-4.0 pp` margin):** Six of eight `(size × mode)` IFEval cells establish strict non-inferiority (`0.8B`, `4B`, `9B` in both `off` and `on`); `2B` (`off`: `[-4.22, +3.45]`; `on`: `[-5.37, +1.92]`) crosses `-4.0 pp` and is reported as **inconclusive** rather than preserved.",
-        "5. **Documented Scope & Limitations:** Single sampling seed (`seed=42`) under `temperature=1.0, top_p=0.95, top_k=20, presence_penalty=1.5`; continuous batching in `vLLM 0.34.0` BF16 on `NVIDIA A100-SXM4-80GB` (`0.8B` greedy `bs=1` vs. batched parity check saved in `h100_vllm_batch_parity_0.8B.json`: `8/10` grade match); four dense sizes within one model family (`Qwen3.5`) do not establish a universal law of weight-space programming.",
+        '',
+        '---',
+        '',
+        '## 5. How to read these results',
+        '',
+        'This is the first batch of **Part 2**: math, instruction following and coding with thinking off and on. The [extension and combined results](V4_PART2_SUMMARY.md) add MMLU-Pro and GPQA. Part 1 of the study is the earlier completion evaluation culminating in v3.',
+        '',
+        '1. **The strongest corrected gains are on small-model math.** The 0.8B and 2B MATH thinking-on gains and their on-minus-off interactions survive the 24-test Holm correction. Positive averages or unadjusted intervals elsewhere do not establish that every benchmark or size improves.',
+        '2. **Finishing an answer matters.** Small-model math gains coincide with fewer token-limit hits and unclosed thinking blocks. These are distinct from repetition flags. The clean-answer subset is defined by the outcomes, so its accuracy is descriptive, not evidence that the edit causes a particular reasoning mechanism.',
+        '3. **Coding is promising but uncertain.** HumanEval+ thinking-on gains are +8.67, +4.00, +5.33 and +5.33 pp. None survives the primary Holm correction. At 4B/9B neither checkpoint hits the cap, so those point estimates cannot be explained by changing cap-hit counts alone.',
+        '4. **Instruction following is not uniformly settled.** The per-cell −4 pp non-inferiority check passes at 0.8B, 4B and 9B in both modes. Both 2B comparisons remain inconclusive. Passing allows a bounded loss; it does not prove unchanged capability.',
+        '5. **The scaling result is descriptive.** The thinking-on three-benchmark slope is −6.20 pp per tenfold increase in size, with a nominal interval of [−9.55, −2.81]. Four checkpoints, one sampling seed and near-ceiling larger-model math scores do not establish a general scaling law.',
+        '',
+        'The primary score requires a correct grader outcome, no token-cap hit and closed thinking. This correction removes credit from 23 first-batch outputs; all intervals, tests, non-inferiority decisions and summaries above were recomputed. Secondary IFEval and HumanEval metrics use the same completion eligibility. Raw grader outcomes remain preserved. The [review](PRESENTATION_REVIEW.md) documents verification scope and the limited batching check (8/10 item grades matched).',
     ]
     return "\n".join(lines) + "\n"
 

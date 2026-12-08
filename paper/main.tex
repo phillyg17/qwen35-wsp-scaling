@@ -20,6 +20,7 @@
 
 \begin{document}
 \maketitle
+\begin{quote}\small\textbf{Scope.} This manuscript covers Part 1, the completion study through v3. The five-benchmark thinking-on/off follow-up is Part 2 and is reported in the repository README and v4 result summaries; it has not yet been integrated here.\end{quote}
 
 \begin{abstract}
 We study training-free module-asymmetric task-vector scaling across four dense Qwen3.5 sizes (0.8B, 2B, 4B, and 9B; Base and Instruct). The models share a 3:1 linear/full-attention layout but differ in width and depth, so the study controls model family rather than isolating parameter count causally (the dense 27B model was not evaluated). An exploratory evaluation of four single-model edit families across eight checkpoints yields no statistically significant positive accuracy gains among 32 selected tests. In a corrected, harmonized Task-Vector series (\texttt{v2\_uniform}), the same asymmetric edit (\texttt{tv\_asym\_fa1.10\_mlp0.75\_dn0.80}) is selected at all four sizes from an 11-candidate DEV grid. A frozen-edit \texttt{bs=1} reference evaluation yields aggregate TEST accuracy gains of $+1.37$, $+1.51$, $+0.92$, and $+0.22$ percentage points ($n=3{,}572$); the first three pass Holm correction across sizes, with a question-paired scaling slope of $-1.140\,$pp/$10\times$ parameters (95\% bootstrap CI $[-1.997, -0.299]$ vs.\ original batched $-1.224\,$pp/$10\times$, $[-2.108, -0.354]$).

@@ -1,5 +1,7 @@
 # Scale-Dependent Alignment-Tax Recovery via Module-Asymmetric Task-Vector Scaling in Hybrid Linear–Full Attention Language Models
 
+> **Scope:** This manuscript covers **Part 1**, the completion study through `v3_preregistered`. The five-benchmark thinking-on/off follow-up is **Part 2**; see the [current study overview](../README.md#part-2-testing-the-same-edit-with-thinking-on-and-off). Part 2 has not yet been integrated into this manuscript.
+
 **Authors:** The author  
 **Date:** December 2026  
 **Code, Protocol, and Audited Artifacts:** [https://github.com/phillyg17/qwen35-wsp-scaling](https://github.com/phillyg17/qwen35-wsp-scaling) (artifact coverage and provenance limits are described in Section 5).

@@ -1,5 +1,7 @@
 {
   "protocol_version": "v2.0 (Option A full pools, 32K standard budget, vLLM BF16)",
+  "primary_score_rule": "grader_ok AND NOT hit_cap AND thinking_closed",
+  "scoring_version": "cap_closure_v1",
   "frozen_edit": "tv_asym_fa1.10_mlp0.75_dn0.80",
   "frozen_alphas": {
     "deltanet": 0.8,
@@ -175,6 +177,9 @@
         "instruct_off": {
           "n": 480,
           "correct": 249,
+          "grader_correct": 249,
+          "recorded_correct": 249,
+          "primary_score_overrides": 0,
           "acc": 0.51875,
           "hit_cap_count": 5,
           "hit_cap_rate": 0.010416666666666666,
@@ -194,6 +199,9 @@
         "edited_off": {
           "n": 480,
           "correct": 234,
+          "grader_correct": 234,
+          "recorded_correct": 234,
+          "primary_score_overrides": 0,
           "acc": 0.4875,
           "hit_cap_count": 18,
           "hit_cap_rate": 0.0375,
@@ -212,8 +220,11 @@
         },
         "instruct_on": {
           "n": 480,
-          "correct": 96,
-          "acc": 0.2,
+          "correct": 89,
+          "grader_correct": 96,
+          "recorded_correct": 96,
+          "primary_score_overrides": 7,
+          "acc": 0.18541666666666667,
           "hit_cap_count": 391,
           "hit_cap_rate": 0.8145833333333333,
           "thinking_unclosed_count": 383,
@@ -231,8 +242,11 @@
         },
         "edited_on": {
           "n": 480,
-          "correct": 150,
-          "acc": 0.3125,
+          "correct": 149,
+          "grader_correct": 150,
+          "recorded_correct": 150,
+          "primary_score_overrides": 1,
+          "acc": 0.3104166666666667,
           "hit_cap_count": 327,
           "hit_cap_rate": 0.68125,
           "thinking_unclosed_count": 323,
@@ -259,31 +273,31 @@
           -7.63,
           1.41
         ],
-        "p_mcnemar": 0.20664710898494285,
+        "p_mcnemar": 0.2066471089849431,
         "discordant_edit_only": 54,
         "discordant_inst_only": 69
       },
       "edit_gain_on": {
-        "diff_pp": 11.25,
+        "diff_pp": 12.5,
         "boot_ci95_pp": [
-          7.71,
-          14.79
+          9.17,
+          16.04
         ],
         "newcombe_ci95_pp": [
-          7.77,
-          14.75
+          9.06,
+          15.98
         ],
-        "p_mcnemar": 3.485851300097458e-10,
-        "discordant_edit_only": 66,
-        "discordant_inst_only": 12,
-        "p_holm_24": 8.017457990224153e-09,
+        "p_mcnemar": 1.3812783597891096e-12,
+        "discordant_edit_only": 69,
+        "discordant_inst_only": 9,
+        "p_holm_24": 3.176940227514952e-11,
         "sig_holm_05": true
       },
       "mode_interaction": {
-        "diff_pp": 14.37,
+        "diff_pp": 15.62,
         "boot_ci95_pp": [
-          8.75,
-          20.21
+          10.21,
+          21.25
         ],
         "p_sign_flip": 1.999960000799984e-05,
         "p_holm_24": 0.0004399912001759965,
@@ -308,9 +322,9 @@
           0.0
         ],
         "contrib_pp_jointly_clean": -0.21,
-        "contrib_pp_rescued_from_cap_or_unclosed": 13.54,
+        "contrib_pp_rescued_from_cap_or_unclosed": 14.37,
         "contrib_pp_newly_capped_or_unclosed": -1.67,
-        "contrib_pp_both_bad": -0.42
+        "contrib_pp_both_bad": 0.0
       }
     },
     {
@@ -321,6 +335,9 @@
         "instruct_off": {
           "n": 521,
           "correct": 251,
+          "grader_correct": 251,
+          "recorded_correct": 251,
+          "primary_score_overrides": 0,
           "acc": 0.4817658349328215,
           "hit_cap_count": 0,
           "hit_cap_rate": 0.0,
@@ -343,6 +360,9 @@
         "edited_off": {
           "n": 521,
           "correct": 261,
+          "grader_correct": 261,
+          "recorded_correct": 261,
+          "primary_score_overrides": 0,
           "acc": 0.5009596928982726,
           "hit_cap_count": 1,
           "hit_cap_rate": 0.0019193857965451055,
@@ -364,8 +384,11 @@
         },
         "instruct_on": {
           "n": 521,
-          "correct": 293,
-          "acc": 0.5623800383877159,
+          "correct": 292,
+          "grader_correct": 293,
+          "recorded_correct": 293,
+          "primary_score_overrides": 1,
+          "acc": 0.5604606525911708,
           "hit_cap_count": 87,
           "hit_cap_rate": 0.16698656429942418,
           "thinking_unclosed_count": 82,
@@ -380,14 +403,17 @@
           "max_tokens": 32768,
           "total_elapsed_s": 678.49,
           "tokens_per_sec": 7080.4,
-          "ifeval_loose_prompt_acc": 0.5892514395393474,
-          "ifeval_strict_inst_acc": 0.6121437422552665,
-          "ifeval_loose_inst_acc": 0.6319702602230484
+          "ifeval_loose_prompt_acc": 0.5854126679462572,
+          "ifeval_strict_inst_acc": 0.6059479553903345,
+          "ifeval_loose_inst_acc": 0.6245353159851301
         },
         "edited_on": {
           "n": 521,
-          "correct": 313,
-          "acc": 0.6007677543186181,
+          "correct": 311,
+          "grader_correct": 313,
+          "recorded_correct": 313,
+          "primary_score_overrides": 2,
+          "acc": 0.5969289827255279,
           "hit_cap_count": 60,
           "hit_cap_rate": 0.11516314779270634,
           "thinking_unclosed_count": 56,
@@ -402,9 +428,9 @@
           "max_tokens": 32768,
           "total_elapsed_s": 537.38,
           "tokens_per_sec": 7390.4,
-          "ifeval_loose_prompt_acc": 0.6314779270633397,
-          "ifeval_strict_inst_acc": 0.6468401486988847,
-          "ifeval_loose_inst_acc": 0.6703841387856257
+          "ifeval_loose_prompt_acc": 0.6276391554702495,
+          "ifeval_strict_inst_acc": 0.6406443618339529,
+          "ifeval_loose_inst_acc": 0.6641883519206939
         }
       },
       "edit_gain_off": {
@@ -417,33 +443,33 @@
           -2.24,
           6.07
         ],
-        "p_mcnemar": 0.41528518131253184,
+        "p_mcnemar": 0.4152851813125319,
         "discordant_edit_only": 66,
         "discordant_inst_only": 56
       },
       "edit_gain_on": {
-        "diff_pp": 3.84,
+        "diff_pp": 3.65,
         "boot_ci95_pp": [
-          -0.77,
-          8.64
+          -0.96,
+          8.45
         ],
         "newcombe_ci95_pp": [
-          -0.95,
-          8.6
+          -1.13,
+          8.39
         ],
-        "p_mcnemar": 0.13524792193400165,
-        "discordant_edit_only": 91,
+        "p_mcnemar": 0.15579990059835044,
+        "discordant_edit_only": 90,
         "discordant_inst_only": 71,
         "p_holm_24": 1.0,
         "sig_holm_05": false
       },
       "mode_interaction": {
-        "diff_pp": 1.92,
+        "diff_pp": 1.73,
         "boot_ci95_pp": [
-          -4.22,
-          8.06
+          -4.41,
+          7.87
         ],
-        "p_sign_flip": 0.5828283434331314,
+        "p_sign_flip": 0.6344673106537869,
         "p_holm_24": 1.0,
         "sig_holm_05": false
       },
@@ -466,17 +492,17 @@
           5.17
         ],
         "contrib_pp_jointly_clean": 0.0,
-        "contrib_pp_rescued_from_cap_or_unclosed": 5.95,
-        "contrib_pp_newly_capped_or_unclosed": -2.3,
-        "contrib_pp_both_bad": 0.19
+        "contrib_pp_rescued_from_cap_or_unclosed": 6.14,
+        "contrib_pp_newly_capped_or_unclosed": -2.5,
+        "contrib_pp_both_bad": 0.0
       },
       "ifeval_non_inferiority": {
         "margin_pp": -4.0,
         "off_boot_lower_pp": -2.11,
         "off_newcombe_lower_pp": -2.24,
         "off_ni_established": true,
-        "on_boot_lower_pp": -0.77,
-        "on_newcombe_lower_pp": -0.95,
+        "on_boot_lower_pp": -0.96,
+        "on_newcombe_lower_pp": -1.13,
         "on_ni_established": true
       }
     },
@@ -488,6 +514,9 @@
         "instruct_off": {
           "n": 150,
           "correct": 24,
+          "grader_correct": 24,
+          "recorded_correct": 24,
+          "primary_score_overrides": 0,
           "acc": 0.16,
           "hit_cap_count": 0,
           "hit_cap_rate": 0.0,
@@ -508,6 +537,9 @@
         "edited_off": {
           "n": 150,
           "correct": 26,
+          "grader_correct": 26,
+          "recorded_correct": 26,
+          "primary_score_overrides": 0,
           "acc": 0.17333333333333334,
           "hit_cap_count": 0,
           "hit_cap_rate": 0.0,
@@ -528,6 +560,9 @@
         "instruct_on": {
           "n": 150,
           "correct": 21,
+          "grader_correct": 21,
+          "recorded_correct": 21,
+          "primary_score_overrides": 0,
           "acc": 0.14,
           "hit_cap_count": 42,
           "hit_cap_rate": 0.28,
@@ -548,6 +583,9 @@
         "edited_on": {
           "n": 150,
           "correct": 34,
+          "grader_correct": 34,
+          "recorded_correct": 34,
+          "primary_score_overrides": 0,
           "acc": 0.22666666666666666,
           "hit_cap_count": 55,
           "hit_cap_rate": 0.36666666666666664,
@@ -637,8 +675,11 @@
       "telemetry": {
         "instruct_off": {
           "n": 480,
-          "correct": 396,
-          "acc": 0.825,
+          "correct": 386,
+          "grader_correct": 396,
+          "recorded_correct": 396,
+          "primary_score_overrides": 10,
+          "acc": 0.8041666666666667,
           "hit_cap_count": 19,
           "hit_cap_rate": 0.03958333333333333,
           "thinking_unclosed_count": 0,
@@ -657,6 +698,9 @@
         "edited_off": {
           "n": 480,
           "correct": 390,
+          "grader_correct": 390,
+          "recorded_correct": 390,
+          "primary_score_overrides": 0,
           "acc": 0.8125,
           "hit_cap_count": 1,
           "hit_cap_rate": 0.0020833333333333333,
@@ -675,8 +719,11 @@
         },
         "instruct_on": {
           "n": 480,
-          "correct": 305,
-          "acc": 0.6354166666666666,
+          "correct": 304,
+          "grader_correct": 305,
+          "recorded_correct": 305,
+          "primary_score_overrides": 1,
+          "acc": 0.6333333333333333,
           "hit_cap_count": 174,
           "hit_cap_rate": 0.3625,
           "thinking_unclosed_count": 168,
@@ -695,6 +742,9 @@
         "edited_on": {
           "n": 480,
           "correct": 363,
+          "grader_correct": 363,
+          "recorded_correct": 363,
+          "primary_score_overrides": 0,
           "acc": 0.75625,
           "hit_cap_count": 111,
           "hit_cap_rate": 0.23125,
@@ -713,43 +763,43 @@
         }
       },
       "edit_gain_off": {
-        "diff_pp": -1.25,
+        "diff_pp": 0.83,
         "boot_ci95_pp": [
-          -4.79,
-          2.5
+          -2.92,
+          4.58
         ],
         "newcombe_ci95_pp": [
-          -4.9,
-          2.39
+          -2.9,
+          4.57
         ],
-        "p_mcnemar": 0.5715867180030723,
-        "discordant_edit_only": 36,
-        "discordant_inst_only": 42
+        "p_mcnemar": 0.7406528413457828,
+        "discordant_edit_only": 43,
+        "discordant_inst_only": 39
       },
       "edit_gain_on": {
-        "diff_pp": 12.08,
+        "diff_pp": 12.29,
         "boot_ci95_pp": [
-          8.75,
-          15.42
+          8.96,
+          15.62
         ],
         "newcombe_ci95_pp": [
-          8.76,
-          15.4
+          8.95,
+          15.63
         ],
-        "p_mcnemar": 6.9644370929921e-13,
-        "discordant_edit_only": 65,
+        "p_mcnemar": 3.845005957472025e-13,
+        "discordant_edit_only": 66,
         "discordant_inst_only": 7,
-        "p_holm_24": 1.671464902318104e-11,
+        "p_holm_24": 9.22801429793286e-12,
         "sig_holm_05": true
       },
       "mode_interaction": {
-        "diff_pp": 13.33,
+        "diff_pp": 11.46,
         "boot_ci95_pp": [
-          8.33,
-          18.33
+          6.46,
+          16.25
         ],
-        "p_sign_flip": 1.999960000799984e-05,
-        "p_holm_24": 0.0004399912001759965,
+        "p_sign_flip": 3.999920001599968e-05,
+        "p_holm_24": 0.0008399832003359933,
         "sig_holm_05": true
       },
       "thinking_token_change_on": {
@@ -771,7 +821,7 @@
           0.0
         ],
         "contrib_pp_jointly_clean": -0.21,
-        "contrib_pp_rescued_from_cap_or_unclosed": 13.54,
+        "contrib_pp_rescued_from_cap_or_unclosed": 13.75,
         "contrib_pp_newly_capped_or_unclosed": -1.25,
         "contrib_pp_both_bad": 0.0
       }
@@ -784,6 +834,9 @@
         "instruct_off": {
           "n": 521,
           "correct": 330,
+          "grader_correct": 330,
+          "recorded_correct": 330,
+          "primary_score_overrides": 0,
           "acc": 0.6333973128598849,
           "hit_cap_count": 2,
           "hit_cap_rate": 0.003838771593090211,
@@ -800,13 +853,16 @@
           "total_elapsed_s": 150.17,
           "tokens_per_sec": 1476.2,
           "ifeval_loose_prompt_acc": 0.6756238003838771,
-          "ifeval_strict_inst_acc": 0.7199504337050805,
-          "ifeval_loose_inst_acc": 0.7521685254027262
+          "ifeval_strict_inst_acc": 0.7174721189591078,
+          "ifeval_loose_inst_acc": 0.7496902106567535
         },
         "edited_off": {
           "n": 521,
-          "correct": 328,
-          "acc": 0.6295585412667947,
+          "correct": 327,
+          "grader_correct": 328,
+          "recorded_correct": 328,
+          "primary_score_overrides": 1,
+          "acc": 0.6276391554702495,
           "hit_cap_count": 1,
           "hit_cap_rate": 0.0019193857965451055,
           "thinking_unclosed_count": 0,
@@ -821,13 +877,16 @@
           "max_tokens": 32768,
           "total_elapsed_s": 146.77,
           "tokens_per_sec": 1329.0,
-          "ifeval_loose_prompt_acc": 0.6660268714011516,
-          "ifeval_strict_inst_acc": 0.724907063197026,
-          "ifeval_loose_inst_acc": 0.7534076827757125
+          "ifeval_loose_prompt_acc": 0.6641074856046065,
+          "ifeval_strict_inst_acc": 0.7236679058240396,
+          "ifeval_loose_inst_acc": 0.7521685254027262
         },
         "instruct_on": {
           "n": 521,
           "correct": 421,
+          "grader_correct": 421,
+          "recorded_correct": 421,
+          "primary_score_overrides": 0,
           "acc": 0.8080614203454894,
           "hit_cap_count": 21,
           "hit_cap_rate": 0.04030710172744722,
@@ -850,6 +909,9 @@
         "edited_on": {
           "n": 521,
           "correct": 412,
+          "grader_correct": 412,
+          "recorded_correct": 412,
+          "primary_score_overrides": 0,
           "acc": 0.7907869481765835,
           "hit_cap_count": 29,
           "hit_cap_rate": 0.05566218809980806,
@@ -866,23 +928,23 @@
           "total_elapsed_s": 447.33,
           "tokens_per_sec": 6912.1,
           "ifeval_loose_prompt_acc": 0.8119001919385797,
-          "ifeval_strict_inst_acc": 0.8327137546468402,
-          "ifeval_loose_inst_acc": 0.8488228004956629
+          "ifeval_strict_inst_acc": 0.8302354399008675,
+          "ifeval_loose_inst_acc": 0.8463444857496902
         }
       },
       "edit_gain_off": {
-        "diff_pp": -0.38,
+        "diff_pp": -0.58,
         "boot_ci95_pp": [
-          -4.22,
-          3.45
+          -4.41,
+          3.26
         ],
         "newcombe_ci95_pp": [
-          -4.15,
-          3.39
+          -4.36,
+          3.22
         ],
-        "p_mcnemar": 0.9204107626128217,
+        "p_mcnemar": 0.842382098507744,
         "discordant_edit_only": 49,
-        "discordant_inst_only": 51
+        "discordant_inst_only": 52
       },
       "edit_gain_on": {
         "diff_pp": -1.73,
@@ -894,19 +956,19 @@
           -5.46,
           2.0
         ],
-        "p_mcnemar": 0.4167748410890994,
+        "p_mcnemar": 0.4167748410890993,
         "discordant_edit_only": 44,
         "discordant_inst_only": 53,
         "p_holm_24": 1.0,
         "sig_holm_05": false
       },
       "mode_interaction": {
-        "diff_pp": -1.34,
+        "diff_pp": -1.15,
         "boot_ci95_pp": [
-          -6.53,
-          3.84
+          -6.33,
+          4.03
         ],
-        "p_sign_flip": 0.6694066118677626,
+        "p_sign_flip": 0.7214655706885862,
         "p_holm_24": 1.0,
         "sig_holm_05": false
       },
@@ -935,8 +997,8 @@
       },
       "ifeval_non_inferiority": {
         "margin_pp": -4.0,
-        "off_boot_lower_pp": -4.22,
-        "off_newcombe_lower_pp": -4.15,
+        "off_boot_lower_pp": -4.41,
+        "off_newcombe_lower_pp": -4.36,
         "off_ni_established": false,
         "on_boot_lower_pp": -5.37,
         "on_newcombe_lower_pp": -5.46,
@@ -951,6 +1013,9 @@
         "instruct_off": {
           "n": 150,
           "correct": 62,
+          "grader_correct": 62,
+          "recorded_correct": 62,
+          "primary_score_overrides": 0,
           "acc": 0.41333333333333333,
           "hit_cap_count": 0,
           "hit_cap_rate": 0.0,
@@ -971,6 +1036,9 @@
         "edited_off": {
           "n": 150,
           "correct": 62,
+          "grader_correct": 62,
+          "recorded_correct": 62,
+          "primary_score_overrides": 0,
           "acc": 0.41333333333333333,
           "hit_cap_count": 0,
           "hit_cap_rate": 0.0,
@@ -991,6 +1059,9 @@
         "instruct_on": {
           "n": 150,
           "correct": 83,
+          "grader_correct": 83,
+          "recorded_correct": 83,
+          "primary_score_overrides": 0,
           "acc": 0.5533333333333333,
           "hit_cap_count": 6,
           "hit_cap_rate": 0.04,
@@ -1011,6 +1082,9 @@
         "edited_on": {
           "n": 150,
           "correct": 89,
+          "grader_correct": 89,
+          "recorded_correct": 89,
+          "primary_score_overrides": 0,
           "acc": 0.5933333333333334,
           "hit_cap_count": 7,
           "hit_cap_rate": 0.04666666666666667,
@@ -1053,7 +1127,7 @@
           -5.07,
           12.96
         ],
-        "p_mcnemar": 0.470879013621712,
+        "p_mcnemar": 0.4708790136217118,
         "discordant_edit_only": 27,
         "discordant_inst_only": 21,
         "p_holm_24": 1.0,
@@ -1101,6 +1175,9 @@
         "instruct_off": {
           "n": 480,
           "correct": 462,
+          "grader_correct": 462,
+          "recorded_correct": 462,
+          "primary_score_overrides": 0,
           "acc": 0.9625,
           "hit_cap_count": 1,
           "hit_cap_rate": 0.0020833333333333333,
@@ -1120,6 +1197,9 @@
         "edited_off": {
           "n": 480,
           "correct": 458,
+          "grader_correct": 458,
+          "recorded_correct": 458,
+          "primary_score_overrides": 0,
           "acc": 0.9541666666666667,
           "hit_cap_count": 0,
           "hit_cap_rate": 0.0,
@@ -1139,6 +1219,9 @@
         "instruct_on": {
           "n": 480,
           "correct": 454,
+          "grader_correct": 454,
+          "recorded_correct": 454,
+          "primary_score_overrides": 0,
           "acc": 0.9458333333333333,
           "hit_cap_count": 22,
           "hit_cap_rate": 0.04583333333333333,
@@ -1158,6 +1241,9 @@
         "edited_on": {
           "n": 480,
           "correct": 459,
+          "grader_correct": 459,
+          "recorded_correct": 459,
+          "primary_score_overrides": 0,
           "acc": 0.95625,
           "hit_cap_count": 18,
           "hit_cap_rate": 0.0375,
@@ -1199,7 +1285,7 @@
           -0.67,
           2.88
         ],
-        "p_mcnemar": 0.30175781249999994,
+        "p_mcnemar": 0.3017578125,
         "discordant_edit_only": 10,
         "discordant_inst_only": 5,
         "p_holm_24": 1.0,
@@ -1247,6 +1333,9 @@
         "instruct_off": {
           "n": 521,
           "correct": 407,
+          "grader_correct": 407,
+          "recorded_correct": 407,
+          "primary_score_overrides": 0,
           "acc": 0.781190019193858,
           "hit_cap_count": 0,
           "hit_cap_rate": 0.0,
@@ -1269,6 +1358,9 @@
         "edited_off": {
           "n": 521,
           "correct": 415,
+          "grader_correct": 415,
+          "recorded_correct": 415,
+          "primary_score_overrides": 0,
           "acc": 0.7965451055662188,
           "hit_cap_count": 0,
           "hit_cap_rate": 0.0,
@@ -1291,6 +1383,9 @@
         "instruct_on": {
           "n": 521,
           "correct": 467,
+          "grader_correct": 467,
+          "recorded_correct": 467,
+          "primary_score_overrides": 0,
           "acc": 0.8963531669865643,
           "hit_cap_count": 14,
           "hit_cap_rate": 0.026871401151631478,
@@ -1313,6 +1408,9 @@
         "edited_on": {
           "n": 521,
           "correct": 466,
+          "grader_correct": 466,
+          "recorded_correct": 466,
+          "primary_score_overrides": 0,
           "acc": 0.8944337811900192,
           "hit_cap_count": 10,
           "hit_cap_rate": 0.019193857965451054,
@@ -1343,7 +1441,7 @@
           -1.9,
           4.98
         ],
-        "p_mcnemar": 0.439705429185822,
+        "p_mcnemar": 0.4397054291858219,
         "discordant_edit_only": 45,
         "discordant_inst_only": 37
       },
@@ -1414,6 +1512,9 @@
         "instruct_off": {
           "n": 150,
           "correct": 115,
+          "grader_correct": 115,
+          "recorded_correct": 115,
+          "primary_score_overrides": 0,
           "acc": 0.7666666666666667,
           "hit_cap_count": 0,
           "hit_cap_rate": 0.0,
@@ -1434,6 +1535,9 @@
         "edited_off": {
           "n": 150,
           "correct": 111,
+          "grader_correct": 111,
+          "recorded_correct": 111,
+          "primary_score_overrides": 0,
           "acc": 0.74,
           "hit_cap_count": 0,
           "hit_cap_rate": 0.0,
@@ -1454,6 +1558,9 @@
         "instruct_on": {
           "n": 150,
           "correct": 124,
+          "grader_correct": 124,
+          "recorded_correct": 124,
+          "primary_score_overrides": 0,
           "acc": 0.8266666666666667,
           "hit_cap_count": 0,
           "hit_cap_rate": 0.0,
@@ -1474,6 +1581,9 @@
         "edited_on": {
           "n": 150,
           "correct": 132,
+          "grader_correct": 132,
+          "recorded_correct": 132,
+          "primary_score_overrides": 0,
           "acc": 0.88,
           "hit_cap_count": 0,
           "hit_cap_rate": 0.0,
@@ -1564,6 +1674,9 @@
         "instruct_off": {
           "n": 480,
           "correct": 469,
+          "grader_correct": 469,
+          "recorded_correct": 469,
+          "primary_score_overrides": 0,
           "acc": 0.9770833333333333,
           "hit_cap_count": 0,
           "hit_cap_rate": 0.0,
@@ -1583,6 +1696,9 @@
         "edited_off": {
           "n": 480,
           "correct": 470,
+          "grader_correct": 470,
+          "recorded_correct": 470,
+          "primary_score_overrides": 0,
           "acc": 0.9791666666666666,
           "hit_cap_count": 0,
           "hit_cap_rate": 0.0,
@@ -1602,6 +1718,9 @@
         "instruct_on": {
           "n": 480,
           "correct": 468,
+          "grader_correct": 468,
+          "recorded_correct": 468,
+          "primary_score_overrides": 0,
           "acc": 0.975,
           "hit_cap_count": 11,
           "hit_cap_rate": 0.022916666666666665,
@@ -1621,6 +1740,9 @@
         "edited_on": {
           "n": 480,
           "correct": 467,
+          "grader_correct": 467,
+          "recorded_correct": 467,
+          "primary_score_overrides": 0,
           "acc": 0.9729166666666667,
           "hit_cap_count": 11,
           "hit_cap_rate": 0.022916666666666665,
@@ -1710,6 +1832,9 @@
         "instruct_off": {
           "n": 521,
           "correct": 427,
+          "grader_correct": 427,
+          "recorded_correct": 427,
+          "primary_score_overrides": 0,
           "acc": 0.8195777351247601,
           "hit_cap_count": 0,
           "hit_cap_rate": 0.0,
@@ -1732,6 +1857,9 @@
         "edited_off": {
           "n": 521,
           "correct": 435,
+          "grader_correct": 435,
+          "recorded_correct": 435,
+          "primary_score_overrides": 0,
           "acc": 0.8349328214971209,
           "hit_cap_count": 0,
           "hit_cap_rate": 0.0,
@@ -1754,6 +1882,9 @@
         "instruct_on": {
           "n": 521,
           "correct": 473,
+          "grader_correct": 473,
+          "recorded_correct": 473,
+          "primary_score_overrides": 0,
           "acc": 0.9078694817658349,
           "hit_cap_count": 9,
           "hit_cap_rate": 0.01727447216890595,
@@ -1776,6 +1907,9 @@
         "edited_on": {
           "n": 521,
           "correct": 479,
+          "grader_correct": 479,
+          "recorded_correct": 479,
+          "primary_score_overrides": 0,
           "acc": 0.9193857965451055,
           "hit_cap_count": 4,
           "hit_cap_rate": 0.007677543186180422,
@@ -1806,7 +1940,7 @@
           -1.47,
           4.55
         ],
-        "p_mcnemar": 0.37415171240479483,
+        "p_mcnemar": 0.3741517124047949,
         "discordant_edit_only": 35,
         "discordant_inst_only": 27
       },
@@ -1877,6 +2011,9 @@
         "instruct_off": {
           "n": 150,
           "correct": 125,
+          "grader_correct": 125,
+          "recorded_correct": 125,
+          "primary_score_overrides": 0,
           "acc": 0.8333333333333334,
           "hit_cap_count": 0,
           "hit_cap_rate": 0.0,
@@ -1897,6 +2034,9 @@
         "edited_off": {
           "n": 150,
           "correct": 119,
+          "grader_correct": 119,
+          "recorded_correct": 119,
+          "primary_score_overrides": 0,
           "acc": 0.7933333333333333,
           "hit_cap_count": 0,
           "hit_cap_rate": 0.0,
@@ -1917,6 +2057,9 @@
         "instruct_on": {
           "n": 150,
           "correct": 128,
+          "grader_correct": 128,
+          "recorded_correct": 128,
+          "primary_score_overrides": 0,
           "acc": 0.8533333333333334,
           "hit_cap_count": 0,
           "hit_cap_rate": 0.0,
@@ -1937,6 +2080,9 @@
         "edited_on": {
           "n": 150,
           "correct": 136,
+          "grader_correct": 136,
+          "recorded_correct": 136,
+          "primary_score_overrides": 0,
           "acc": 0.9066666666666666,
           "hit_cap_count": 0,
           "hit_cap_rate": 0.0,
@@ -2035,65 +2181,65 @@
         ]
       },
       "on": {
-        "equal_weight_pp": 7.92,
+        "equal_weight_pp": 8.27,
         "equal_weight_ci95_pp": [
-          4.85,
-          10.98
+          5.24,
+          11.3
         ],
-        "item_weight_pp": 7.56,
+        "item_weight_pp": 7.99,
         "item_weight_ci95_pp": [
-          4.78,
-          10.34
+          5.21,
+          10.69
         ]
       },
       "interaction": {
-        "equal_weight_pp": 7.88,
+        "equal_weight_pp": 8.23,
         "equal_weight_ci95_pp": [
-          3.9,
-          11.83
+          4.26,
+          12.15
         ],
-        "item_weight_pp": 7.82,
+        "item_weight_pp": 8.25,
         "item_weight_ci95_pp": [
-          3.91,
-          11.56
+          4.34,
+          11.99
         ]
       }
     },
     "2B": {
       "off": {
-        "equal_weight_pp": -0.54,
+        "equal_weight_pp": 0.09,
         "equal_weight_ci95_pp": [
-          -3.33,
-          2.14
+          -2.73,
+          2.79
         ],
-        "item_weight_pp": -0.7,
+        "item_weight_pp": 0.09,
         "item_weight_ci95_pp": [
-          -3.13,
-          1.74
+          -2.35,
+          2.52
         ]
       },
       "on": {
-        "equal_weight_pp": 4.79,
+        "equal_weight_pp": 4.85,
         "equal_weight_ci95_pp": [
-          1.32,
-          8.26
+          1.38,
+          8.32
         ],
-        "item_weight_pp": 4.78,
+        "item_weight_pp": 4.87,
         "item_weight_ci95_pp": [
-          2.26,
-          7.21
+          2.35,
+          7.3
         ]
       },
       "interaction": {
-        "equal_weight_pp": 5.33,
+        "equal_weight_pp": 4.77,
         "equal_weight_ci95_pp": [
-          1.03,
-          9.67
+          0.45,
+          9.16
         ],
-        "item_weight_pp": 5.47,
+        "item_weight_pp": 4.78,
         "item_weight_ci95_pp": [
-          2.0,
-          8.95
+          1.3,
+          8.25
         ]
       }
     },
@@ -2180,30 +2326,30 @@
         "math500": {
           "by_size_pp": {
             "0.8B": -3.12,
-            "2B": -1.25,
+            "2B": 0.83,
             "4B": -0.83,
             "9B": 0.21
           },
-          "slope_pp_per_10x": 3.049,
+          "slope_pp_per_10x": 2.565,
           "boot_ci95_pp_per_10x": [
-            -1.356,
-            7.517
+            -1.843,
+            7.049
           ],
-          "p_boot_two_sided": 0.164
+          "p_boot_two_sided": 0.2462
         },
         "ifeval": {
           "by_size_pp": {
             "0.8B": 1.92,
-            "2B": -0.38,
+            "2B": -0.58,
             "4B": 1.54,
             "9B": 1.54
           },
-          "slope_pp_per_10x": 0.102,
+          "slope_pp_per_10x": 0.146,
           "boot_ci95_pp_per_10x": [
-            -4.498,
-            4.829
+            -4.475,
+            4.864
           ],
-          "p_boot_two_sided": 0.953
+          "p_boot_two_sided": 0.9386
         },
         "humaneval_plus": {
           "by_size_pp": {
@@ -2223,61 +2369,61 @@
       "composite_equal_benchmark_weight": {
         "by_size_pp": {
           "0.8B": 0.04,
-          "2B": -0.54,
+          "2B": 0.09,
           "4B": -0.65,
           "9B": -0.75
         },
-        "slope_pp_per_10x": -0.735,
+        "slope_pp_per_10x": -0.882,
         "boot_ci95_pp_per_10x": [
-          -3.787,
-          2.309
+          -3.93,
+          2.167
         ],
-        "p_boot_two_sided": 0.6544
+        "p_boot_two_sided": 0.5898
       },
       "composite_item_weighted": {
         "by_size_pp": {
           "0.8B": -0.26,
-          "2B": -0.7,
+          "2B": 0.09,
           "4B": 0.0,
           "9B": 0.26
         },
-        "slope_pp_per_10x": 0.619,
+        "slope_pp_per_10x": 0.438,
         "boot_ci95_pp_per_10x": [
-          -2.284,
-          3.562
+          -2.476,
+          3.379
         ],
-        "p_boot_two_sided": 0.6632
+        "p_boot_two_sided": 0.7486
       }
     },
     "on": {
       "per_benchmark": {
         "math500": {
           "by_size_pp": {
-            "0.8B": 11.25,
-            "2B": 12.08,
+            "0.8B": 12.5,
+            "2B": 12.29,
             "4B": 1.04,
             "9B": -0.21
           },
-          "slope_pp_per_10x": -12.804,
+          "slope_pp_per_10x": -13.974,
           "boot_ci95_pp_per_10x": [
-            -16.209,
-            -9.461
+            -17.334,
+            -10.652
           ],
           "p_boot_two_sided": 0.0
         },
         "ifeval": {
           "by_size_pp": {
-            "0.8B": 3.84,
+            "0.8B": 3.65,
             "2B": -1.73,
             "4B": -0.19,
             "9B": 1.15
           },
-          "slope_pp_per_10x": -2.106,
+          "slope_pp_per_10x": -1.934,
           "boot_ci95_pp_per_10x": [
-            -6.573,
-            2.359
+            -6.399,
+            2.565
           ],
-          "p_boot_two_sided": 0.3556
+          "p_boot_two_sided": 0.3952
         },
         "humaneval_plus": {
           "by_size_pp": {
@@ -2296,29 +2442,29 @@
       },
       "composite_equal_benchmark_weight": {
         "by_size_pp": {
-          "0.8B": 7.92,
-          "2B": 4.79,
+          "0.8B": 8.27,
+          "2B": 4.85,
           "4B": 2.06,
           "9B": 2.09
         },
-        "slope_pp_per_10x": -5.864,
+        "slope_pp_per_10x": -6.197,
         "boot_ci95_pp_per_10x": [
-          -9.222,
-          -2.495
+          -9.55,
+          -2.812
         ],
-        "p_boot_two_sided": 0.0006
+        "p_boot_two_sided": 0.0002
       },
       "composite_item_weighted": {
         "by_size_pp": {
-          "0.8B": 7.56,
-          "2B": 4.78,
+          "0.8B": 7.99,
+          "2B": 4.87,
           "4B": 1.04,
           "9B": 1.13
         },
-        "slope_pp_per_10x": -6.642,
+        "slope_pp_per_10x": -7.053,
         "boot_ci95_pp_per_10x": [
-          -9.338,
-          -3.893
+          -9.754,
+          -4.288
         ],
         "p_boot_two_sided": 0.0
       }
@@ -2327,31 +2473,31 @@
       "per_benchmark": {
         "math500": {
           "by_size_pp": {
-            "0.8B": 14.38,
-            "2B": 13.33,
+            "0.8B": 15.62,
+            "2B": 11.46,
             "4B": 1.88,
             "9B": -0.42
           },
-          "slope_pp_per_10x": -15.853,
+          "slope_pp_per_10x": -16.539,
           "boot_ci95_pp_per_10x": [
-            -21.385,
-            -10.34
+            -22.076,
+            -11.116
           ],
           "p_boot_two_sided": 0.0
         },
         "ifeval": {
           "by_size_pp": {
-            "0.8B": 1.92,
-            "2B": -1.34,
+            "0.8B": 1.73,
+            "2B": -1.15,
             "4B": -1.73,
             "9B": -0.38
           },
-          "slope_pp_per_10x": -2.208,
+          "slope_pp_per_10x": -2.08,
           "boot_ci95_pp_per_10x": [
-            -8.737,
-            4.23
+            -8.697,
+            4.389
           ],
-          "p_boot_two_sided": 0.4876
+          "p_boot_two_sided": 0.5206
         },
         "humaneval_plus": {
           "by_size_pp": {
@@ -2370,31 +2516,31 @@
       },
       "composite_equal_benchmark_weight": {
         "by_size_pp": {
-          "0.8B": 7.88,
-          "2B": 5.33,
+          "0.8B": 8.23,
+          "2B": 4.77,
           "4B": 2.72,
           "9B": 2.84
         },
-        "slope_pp_per_10x": -5.129,
+        "slope_pp_per_10x": -5.315,
         "boot_ci95_pp_per_10x": [
-          -9.899,
-          -0.487
+          -10.1,
+          -0.625
         ],
-        "p_boot_two_sided": 0.032
+        "p_boot_two_sided": 0.025
       },
       "composite_item_weighted": {
         "by_size_pp": {
-          "0.8B": 7.82,
-          "2B": 5.47,
+          "0.8B": 8.25,
+          "2B": 4.78,
           "4B": 1.04,
           "9B": 0.87
         },
-        "slope_pp_per_10x": -7.262,
+        "slope_pp_per_10x": -7.49,
         "boot_ci95_pp_per_10x": [
-          -11.313,
-          -3.291
+          -11.542,
+          -3.525
         ],
-        "p_boot_two_sided": 0.0008
+        "p_boot_two_sided": 0.0004
       }
     }
   }
